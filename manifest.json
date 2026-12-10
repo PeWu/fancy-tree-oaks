@@ -1,0 +1,14 @@
+{
+  "id": "fancy-tree-oaks",
+  "title": "Fancy Tree",
+  "description": "Decorative botanical-style descendant family tree powered by Topola with smooth navigation and SVG, PNG, PDF, and print exports.",
+  "author": "Przemek Wiech",
+  "homepageUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "protocolVersion": "1",
+  "networkAccess": [],
+  "supportedFormats": ["simple"],
+  "capabilities": {
+    "queries": ["getDescendants", "getAll"],
+    "requiresCompleteDataset": false
+  }
+}

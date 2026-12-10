@@ -1,0 +1,233 @@
+/**
+ * Entry point for the `fancy-tree-oaks` OAKS v1 visualization plugin.
+ *
+ * Wires the OAKS plugin lifecycle to Topola's decorative botanical descendant chart,
+ * delegating localization/settings, viewport pan/zoom, data/media loading,
+ * and standalone exports to focused modules.
+ */
+
+import {
+  createPlugin,
+  type ExportFormat,
+  type InitPayload,
+  type OaksPluginContext,
+  type SettingsValues,
+} from '@oaksjs/plugin';
+import {
+  createChart,
+  type Chart,
+  type ChartConfig,
+  type ClickInfo,
+  type LayoutResult,
+  type StyleScheme,
+} from 'topola/core';
+import type { ModelGraph } from 'topola/model';
+import { createFancyConfig, generationScheme, sexScheme } from 'topola/presets';
+import { createDataStore } from './data.js';
+import { exportChart } from './export.js';
+import { buildSettingsSchema, DEFAULT_SETTINGS } from './i18n.js';
+import { createViewport } from './viewport.js';
+
+// ---------------------------------------------------------------------------
+// Plugin Runtime State
+// ---------------------------------------------------------------------------
+
+const viewport = createViewport();
+const dataStore = createDataStore();
+
+let ctxRef: OaksPluginContext<'simple'> | null = null;
+let locale = 'en';
+let rootPersonId: string | null = null;
+let selectedPersonId: string | null = null;
+let settings: SettingsValues = { ...DEFAULT_SETTINGS };
+
+/** Keeps generation-based color bands stable when re-rooting to a descendant in another generation. */
+let baseGeneration = 0;
+
+let chartInstance: Chart<any> | null = null;
+/** Signals `onLayout` whether to recenter/fit the camera after the next Topola layout pass. */
+let shouldResetPositionOnLayout = true;
+
+// ---------------------------------------------------------------------------
+// Topola Fancy Tree Configuration & Rendering
+// ---------------------------------------------------------------------------
+
+/** Updates the floating toolbar to reflect the active locale and whether a non-root person is selected. */
+function syncToolbar() {
+  const showResetRoot = Boolean(
+    selectedPersonId && selectedPersonId !== rootPersonId && dataStore.hasPerson(selectedPersonId),
+  );
+  viewport.renderToolbar({
+    locale,
+    showResetRoot,
+    onResetRoot: () => {
+      if (selectedPersonId) ctxRef?.setRootPerson(selectedPersonId);
+    },
+  });
+}
+
+/** Builds a Topola Fancy Tree `ChartConfig` from the active settings, color scheme, and callbacks. */
+function buildChartConfig(graph: ModelGraph): ChartConfig<any> {
+  const colorSchemeName = String(settings.colorScheme ?? 'generation');
+  const descGens = Number(settings.descendantGenerations ?? 4);
+
+  const schemes: StyleScheme[] =
+    colorSchemeName === 'sex'
+      ? [sexScheme(graph)]
+      : colorSchemeName === 'none'
+        ? []
+        : [generationScheme()];
+
+  /** Handles person card clicks: first click selects; second click re-roots the tree on that descendant. */
+  const onPersonClick = (info: ClickInfo) => {
+    const prevSelected = selectedPersonId;
+    selectedPersonId = info.id;
+    ctxRef?.selectPerson(info.id);
+    if (prevSelected === info.id && info.id !== rootPersonId) {
+      rootPersonId = info.id;
+      baseGeneration = info.generation;
+      ctxRef?.setRootPerson(info.id);
+      if (ctxRef?.init.sourceInfo.isEager && chartInstance) {
+        shouldResetPositionOnLayout = true;
+        chartInstance.update({ startIndi: rootPersonId, baseGeneration }, { animate: true });
+        // Fetch portraits for the newly revealed descendants in the background, then refresh cards in place
+        const activeCtx = ctxRef;
+        void dataStore
+          .loadNeighborhoodMedia(activeCtx, { rootPersonId, selectedPersonId, settings })
+          .then((graphRebuilt) => {
+            if (graphRebuilt) {
+              drawChart({ animate: false, rebuildConfig: true, resetPosition: false });
+            }
+          });
+      } else if (ctxRef) {
+        void dataStore
+          .fetchData(ctxRef, { rootPersonId, selectedPersonId, settings })
+          .then(({ graphChanged, resolvedRootId }) => {
+            rootPersonId = resolvedRootId;
+            drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
+          });
+      }
+    }
+    syncToolbar();
+  };
+
+  /** Records the latest laid-out chart dimensions and recenters the viewport when requested. */
+  const onLayout = (layout: LayoutResult, info: { animated: boolean }) => {
+    viewport.setChartSize(layout.size);
+    if (shouldResetPositionOnLayout) {
+      shouldResetPositionOnLayout = false;
+      viewport.fitToViewport({ animate: info.animated, origin: layout.origin });
+    }
+  };
+
+  return createFancyConfig({
+    model: graph,
+    schemes,
+    animate: true,
+    expanders: false,
+    maxDescendantGenerations: descGens,
+    onPersonClick,
+    onLayout,
+  });
+}
+
+/** Creates or updates the Topola chart instance and syncs the partial-dataset banner and toolbar. */
+function drawChart(options: { animate: boolean; rebuildConfig: boolean; resetPosition: boolean }) {
+  viewport.ensureMounted();
+  const svgEl = viewport.getSvg();
+  if (!svgEl) return;
+
+  viewport.setPartialNotice(!dataStore.isComplete(), locale);
+
+  const graph = dataStore.getGraph();
+  if (!rootPersonId || dataStore.getData().individuals.length === 0 || !graph) {
+    viewport.renderEmpty(locale);
+    syncToolbar();
+    return;
+  }
+
+  shouldResetPositionOnLayout = options.resetPosition;
+  const viewState = {
+    startIndi: rootPersonId,
+    baseGeneration,
+  };
+
+  if (!chartInstance) {
+    const config = buildChartConfig(graph);
+    chartInstance = createChart({ svg: svgEl, config, scopeId: 'fancy-tree-oaks' });
+    chartInstance.update(viewState, { animate: options.animate });
+  } else if (options.rebuildConfig) {
+    const config = buildChartConfig(graph);
+    chartInstance.setConfig(config, viewState, { animate: options.animate });
+  } else {
+    chartInstance.update(viewState, { animate: options.animate });
+  }
+
+  syncToolbar();
+}
+
+// ---------------------------------------------------------------------------
+// OAKS v1 Plugin Lifecycle Registration
+// ---------------------------------------------------------------------------
+
+createPlugin<'simple'>({
+  /** Initializes plugin state from the host shell, loads initial data, and renders the first chart. */
+  async onInit(init: InitPayload, ctx) {
+    ctxRef = ctx;
+    locale = init.locale;
+    rootPersonId = init.rootPersonId;
+    selectedPersonId = init.selectedPersonId;
+    settings = { ...settings, ...init.settings };
+    viewport.ensureMounted();
+    const { resolvedRootId } = await dataStore.fetchData(ctx, {
+      rootPersonId,
+      selectedPersonId,
+      settings,
+    });
+    rootPersonId = resolvedRootId;
+    drawChart({ animate: false, rebuildConfig: true, resetPosition: true });
+    return {
+      settingsSchema: buildSettingsSchema(locale),
+      supportedExports: ['svg', 'png', 'pdf', 'print-html'] satisfies ExportFormat[],
+    };
+  },
+  /** Re-roots the chart when the host shell changes the root person externally. */
+  async onRootPersonChange(personId, ctx) {
+    // Skip echo notifications when re-rooting was already initiated locally via `onPersonClick`
+    if (personId === rootPersonId && chartInstance) return;
+    rootPersonId = personId;
+    const { graphChanged, resolvedRootId } = await dataStore.fetchData(ctx, {
+      rootPersonId,
+      selectedPersonId,
+      settings,
+    });
+    rootPersonId = resolvedRootId;
+    drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
+  },
+  /** Syncs local selection state and the toolbar when the host shell selects a person. */
+  onSelectedPersonChange(personId) {
+    selectedPersonId = personId;
+    syncToolbar();
+  },
+  /** Applies updated chart settings, fetches any newly required generations, and re-renders. */
+  async onSettingsChange(nextSettings, ctx) {
+    settings = { ...settings, ...nextSettings };
+    const { resolvedRootId } = await dataStore.fetchData(ctx, {
+      rootPersonId,
+      selectedPersonId,
+      settings,
+    });
+    rootPersonId = resolvedRootId;
+    drawChart({ animate: true, rebuildConfig: true, resetPosition: true });
+  },
+  /** Updates the active locale, pushes a localized settings schema to the shell, and redraws labels. */
+  onLocaleChange(nextLocale, ctx) {
+    locale = nextLocale;
+    ctx.setSettingsSchema(buildSettingsSchema(locale));
+    drawChart({ animate: false, rebuildConfig: true, resetPosition: false });
+  },
+  /** Exports the current chart view as standalone SVG, PNG, PDF, or printable HTML. */
+  async onExport(format) {
+    return exportChart(format, viewport.getSvg(), viewport.getChartSize());
+  },
+});
