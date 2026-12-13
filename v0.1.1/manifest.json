@@ -1,0 +1,44 @@
+{
+  "id": "fancy-tree-oaks",
+  "title": "Fancy Tree",
+  "description": "Decorative botanical-style descendant family tree powered by Topola with smooth navigation and SVG, PNG, PDF, and print exports.",
+  "author": "Przemek Wiech",
+  "homepageUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "protocolVersion": "1",
+  "networkAccess": [],
+  "supportedFormats": [
+    "simple"
+  ],
+  "capabilities": {
+    "queries": [
+      "getDescendants",
+      "getAll"
+    ],
+    "requiresCompleteDataset": false
+  },
+  "version": "0.1.1",
+  "license": "Apache-2.0",
+  "repositoryUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "readme": "Decorative botanical-style descendant family tree powered by **Topola**. Designed for printable family posters, lineage keepsakes, and visual storytelling.\n\n### Highlights\n\n- Organic branching descendant layout with color-coded cards and portrait thumbnails.\n- Smooth zoom, pan, and click-to-refocus navigation on any descendant.\n- Supports **SVG**, **PNG**, **PDF**, and direct printing.\n- Runs 100% offline inside a zero-egress browser sandbox.",
+  "changelog": [
+    {
+      "version": "0.1.1",
+      "date": "2026-12-13",
+      "changes": [
+        "Load portrait thumbnails asynchronously in the background after initial chart render so switching visualizations is not blocked on portrait fetches"
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-10",
+      "changes": [
+        "Initial standalone OAKS v1 release powered by topola@4.0.0",
+        "Organic branching descendant layout with color-by-generation, color-by-sex, and monochrome schemes",
+        "Includes visible-neighborhood portrait loading, EN/PL localization, and SVG/PNG/PDF/print exports"
+      ]
+    }
+  ],
+  "releaseDate": "2026-12-13",
+  "bundleUrl": "https://pewu.github.io/fancy-tree-oaks/v0.1.1/plugin.js",
+  "sha256": "105d5454144562867a25bdb9adbdb9a7a0adc965602df267e88c24fb92eeaf8a"
+}
