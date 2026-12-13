@@ -111,12 +111,12 @@ function buildChartConfig(graph: ModelGraph): ChartConfig<any> {
     syncToolbar();
   };
 
-  /** Records the latest laid-out chart dimensions and recenters the viewport when requested. */
+  /** Records the latest laid-out chart dimensions and fits the whole tree to the viewport when requested. */
   const onLayout = (layout: LayoutResult, info: { animated: boolean }) => {
     viewport.setChartSize(layout.size);
     if (shouldResetPositionOnLayout) {
       shouldResetPositionOnLayout = false;
-      viewport.fitToViewport({ animate: info.animated, origin: layout.origin });
+      viewport.fitToViewport({ animate: info.animated });
     }
   };
 

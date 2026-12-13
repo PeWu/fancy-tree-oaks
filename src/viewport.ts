@@ -146,10 +146,10 @@ export function createViewport(): ChartViewport {
       panX = cw * zoom <= vw - 32 ? (vw - cw * zoom) / 2 : vw / 2 - ox * zoom;
       panY = ch * zoom <= vh - 32 ? (vh - ch * zoom) / 2 : vh / 2 - oy * zoom;
     } else {
-      const scale = Math.min(1, Math.min((vw - 48) / cw, (vh - 48) / ch));
-      zoom = Math.max(0.2, scale);
-      panX = Math.max(24, (vw - cw * zoom) / 2);
-      panY = Math.max(24, (vh - ch * zoom) / 2);
+      const rawScale = Math.min((vw - 48) / cw, (vh - 48) / ch);
+      zoom = Math.min(3, Math.max(0.15, rawScale));
+      panX = (vw - cw * zoom) / 2;
+      panY = (vh - ch * zoom) / 2;
     }
     applyTransform({ animate: options?.animate });
   }

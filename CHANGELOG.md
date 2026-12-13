@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.2] - 2026-12-13
+
+- Fit the entire tree to the viewport on initial display (zooming in or out so the full chart fits the screen)
+
 ## [0.1.1] - 2026-12-13
 
 - Load portrait thumbnails asynchronously in the background after initial chart render so switching visualizations is not blocked on portrait fetches
