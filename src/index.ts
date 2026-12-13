@@ -166,6 +166,17 @@ function drawChart(options: { animate: boolean; rebuildConfig: boolean; resetPos
   syncToolbar();
 }
 
+/** Fetches missing portraits in the background and refreshes cards in place without blocking initial render. */
+function scheduleBackgroundMedia(ctx: OaksPluginContext<'simple'>) {
+  void dataStore
+    .loadNeighborhoodMedia(ctx, { rootPersonId, selectedPersonId, settings })
+    .then((graphRebuilt) => {
+      if (graphRebuilt) {
+        drawChart({ animate: false, rebuildConfig: true, resetPosition: false });
+      }
+    });
+}
+
 // ---------------------------------------------------------------------------
 // OAKS v1 Plugin Lifecycle Registration
 // ---------------------------------------------------------------------------
@@ -186,6 +197,7 @@ createPlugin<'simple'>({
     });
     rootPersonId = resolvedRootId;
     drawChart({ animate: false, rebuildConfig: true, resetPosition: true });
+    scheduleBackgroundMedia(ctx);
     return {
       settingsSchema: buildSettingsSchema(locale),
       supportedExports: ['svg', 'png', 'pdf', 'print-html'] satisfies ExportFormat[],
@@ -203,6 +215,7 @@ createPlugin<'simple'>({
     });
     rootPersonId = resolvedRootId;
     drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
+    scheduleBackgroundMedia(ctx);
   },
   /** Syncs local selection state and the toolbar when the host shell selects a person. */
   onSelectedPersonChange(personId) {
@@ -219,6 +232,7 @@ createPlugin<'simple'>({
     });
     rootPersonId = resolvedRootId;
     drawChart({ animate: true, rebuildConfig: true, resetPosition: true });
+    scheduleBackgroundMedia(ctx);
   },
   /** Updates the active locale, pushes a localized settings schema to the shell, and redraws labels. */
   onLocaleChange(nextLocale, ctx) {

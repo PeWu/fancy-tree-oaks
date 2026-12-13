@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.1] - 2026-12-13
+
+- Load portrait thumbnails asynchronously in the background after initial chart render so switching visualizations is not blocked on portrait fetches
+
 ## [0.1.0] - 2026-12-10
 
 - Initial standalone OAKS v1 release powered by topola@4.0.0
