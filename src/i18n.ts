@@ -15,7 +15,6 @@ export const I18N = {
     colorNone: 'Monochrome',
     fitView: 'Fit',
     resetRoot: 'Center on Selected',
-    partialNotice: 'Showing a bounded neighborhood around the root person (remote data source).',
     empty: 'No family members to display.',
   },
   pl: {
@@ -27,7 +26,6 @@ export const I18N = {
     colorNone: 'Monochromatyczna',
     fitView: 'Dopasuj',
     resetRoot: 'Ustaw jako korzeń',
-    partialNotice: 'Wyświetlanie ograniczonego sąsiedztwa wokół osoby głównej (źródło zdalne).',
     empty: 'Brak osób do wyświetlenia.',
   },
 } as const;

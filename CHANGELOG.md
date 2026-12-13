@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.3] - 2026-12-14
+
+- Remove the redundant remote-source partial-dataset notice banner (generations are already controlled explicitly)
+
 ## [0.1.2] - 2026-12-13
 
 - Fit the entire tree to the viewport on initial display (zooming in or out so the full chart fits the screen)

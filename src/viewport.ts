@@ -1,6 +1,6 @@
 /**
  * Manages the plugin's viewport DOM, SVG element, pointer-drag panning,
- * cursor-anchored wheel zoom, partial-dataset banner, and floating toolbar.
+ * cursor-anchored wheel zoom, and floating toolbar.
  */
 
 import { ANIMATION_FADE_MS, ANIMATION_MOVE_MS } from 'topola/core';
@@ -13,7 +13,7 @@ export interface ToolbarState {
 }
 
 export interface ChartViewport {
-  /** Ensures the DOM shell (`viewport`, `svg`, `toolbar`, `notice`) is mounted into `#app`. */
+  /** Ensures the DOM shell (`viewport`, `svg`, `toolbar`) is mounted into `#app`. */
   ensureMounted(): void;
   /** Returns the chart `<svg>` element once mounted. */
   getSvg(): SVGSVGElement | null;
@@ -27,8 +27,6 @@ export interface ChartViewport {
    * otherwise fits the full chart bounding box within the viewport.
    */
   fitToViewport(options?: { animate?: boolean; origin?: [number, number] }): void;
-  /** Shows or hides the partial-neighborhood notice banner for bounded remote sources. */
-  setPartialNotice(visible: boolean, locale: string): void;
   /** Renders the empty-state message inside the SVG. */
   renderEmpty(locale: string): void;
   /** Re-renders the bottom-right zoom/fit toolbar and contextual "Center on Selected" button. */
@@ -40,7 +38,6 @@ export function createViewport(): ChartViewport {
   let svgEl: SVGSVGElement | null = null;
   let viewportEl: HTMLDivElement | null = null;
   let toolbarEl: HTMLDivElement | null = null;
-  let noticeEl: HTMLDivElement | null = null;
 
   let zoom = 1;
   let panX = 24;
@@ -66,11 +63,6 @@ export function createViewport(): ChartViewport {
     app.innerHTML = '';
     app.style.cssText =
       'position:relative;width:100%;height:100%;overflow:hidden;background:#f8fafc;user-select:none;';
-
-    noticeEl = document.createElement('div');
-    noticeEl.style.cssText =
-      'display:none;position:absolute;top:10px;left:12px;z-index:10;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;padding:6px 12px;border-radius:8px;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,0.08);';
-    app.appendChild(noticeEl);
 
     toolbarEl = document.createElement('div');
     toolbarEl.style.cssText =
@@ -154,17 +146,6 @@ export function createViewport(): ChartViewport {
     applyTransform({ animate: options?.animate });
   }
 
-  /** Shows or hides the top-left partial-dataset banner for bounded remote data sources. */
-  function setPartialNotice(visible: boolean, locale: string) {
-    if (!noticeEl) return;
-    if (visible) {
-      noticeEl.textContent = tr(locale).partialNotice;
-      noticeEl.style.display = 'block';
-    } else {
-      noticeEl.style.display = 'none';
-    }
-  }
-
   /** Renders a localized empty-state placeholder inside the SVG when there are no individuals to display. */
   function renderEmpty(locale: string) {
     if (!svgEl) return;
@@ -223,7 +204,6 @@ export function createViewport(): ChartViewport {
     },
     getChartSize: () => chartSize,
     fitToViewport,
-    setPartialNotice,
     renderEmpty,
     renderToolbar,
   };
