@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.4] - 2026-12-14
+
+- Update `jspdf` dependency to `^4.2.0`
+
 ## [0.1.3] - 2026-12-14
 
 - Remove the redundant remote-source partial-dataset notice banner (generations are already controlled explicitly)
