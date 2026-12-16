@@ -2,6 +2,12 @@
   "id": "fancy-tree-oaks",
   "title": "Fancy Tree",
   "description": "Decorative botanical-style descendant family tree powered by Topola with smooth navigation and SVG, PNG, PDF, and print exports.",
+  "locales": {
+    "pl": {
+      "title": "Ozdobne drzewo",
+      "description": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na Topoli z płynną nawigacją oraz eksportem do SVG, PNG, PDF i druku."
+    }
+  },
   "author": "Przemek Wiech",
   "homepageUrl": "https://github.com/PeWu/fancy-tree-oaks",
   "protocolVersion": "1",
