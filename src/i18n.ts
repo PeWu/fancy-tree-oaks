@@ -25,7 +25,7 @@ export const I18N = {
     colorSex: 'Według płci',
     colorNone: 'Monochromatyczna',
     fitView: 'Dopasuj',
-    resetRoot: 'Ustaw jako korzeń',
+    resetRoot: 'Pokaż drzewo dla tej osoby',
     empty: 'Brak osób do wyświetlenia.',
   },
 } as const;
