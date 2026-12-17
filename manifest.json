@@ -5,7 +5,7 @@
   "locales": {
     "pl": {
       "title": "Ozdobne drzewo",
-      "description": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na Topoli z płynną nawigacją oraz eksportem do SVG, PNG, PDF i druku."
+      "description": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na Topoli z płynną nawigacją, eksportem do SVG, PNG i PDF oraz obsługą drukowania."
     }
   },
   "author": "Przemek Wiech",
