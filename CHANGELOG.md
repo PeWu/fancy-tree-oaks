@@ -2,15 +2,15 @@
 
 ## [0.1.6] - 2026-12-16
 
-- Update Polish `resetRoot` button label to "Pokaż drzewo dla tej osoby"
+- Update Polish re-root button label to "Pokaż drzewo dla tej osoby"
 
 ## [0.1.5] - 2026-12-16
 
-- Add Polish (`pl`) title and description to `manifest.locales`
+- Add Polish title and description to the plugin manifest
 
 ## [0.1.4] - 2026-12-14
 
-- Update `jspdf` dependency to `^4.2.0`
+- Update PDF export library (jsPDF) to 4.2.0
 
 ## [0.1.3] - 2026-12-14
 
@@ -26,6 +26,6 @@
 
 ## [0.1.0] - 2026-12-10
 
-- Initial standalone OAKS v1 release powered by topola@4.0.0
+- Initial standalone OAKS v1 release powered by Topola 4.0
 - Organic branching descendant layout with color-by-generation, color-by-sex, and monochrome schemes
 - Includes visible-neighborhood portrait loading, EN/PL localization, and SVG/PNG/PDF/print exports

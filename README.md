@@ -14,7 +14,7 @@ Load this plugin in any OAKS v1 shell using its versioned manifest URL:
 
 - **Organic descendant layout:** Decorative branching family tree for printable posters and keepsakes
 - **Color schemes & depth:** Color by generation, by sex, or monochrome; configurable descendant depth (1–8 generations)
-- **Interactive navigation:** Click once to select, click again to smoothly re-center on any descendant; portrait avatars fetched through the OAKS media proxy
+- **Interactive navigation:** Click once to select, click again to smoothly re-root the chart on any descendant; portrait avatars fetched through the OAKS media proxy
 - **Exports:** Standalone SVG, PNG, PDF, and print HTML
 - **Zero-egress offline bundle:** Runs inside `<iframe sandbox="allow-scripts">` with zero external network requests
 
