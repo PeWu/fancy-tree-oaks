@@ -52,13 +52,18 @@ let shouldResetPositionOnLayout = true;
 // Topola Fancy Tree Configuration & Rendering
 // ---------------------------------------------------------------------------
 
-/** Updates the floating toolbar to reflect the active locale and whether a non-root person is selected. */
+/** Updates the floating toolbar and bottom-left selection pill. */
 function syncToolbar() {
   const showResetRoot = Boolean(
     selectedPersonId && selectedPersonId !== rootPersonId && dataStore.hasPerson(selectedPersonId),
   );
-  viewport.renderToolbar({
+  const selectedIndi = selectedPersonId
+    ? dataStore.getData().individuals.find((p) => p.id === selectedPersonId)
+    : undefined;
+  const selectedName = selectedIndi?.name.full?.trim() || selectedPersonId || null;
+  viewport.renderChrome({
     locale,
+    selectedName,
     showResetRoot,
     onResetRoot: () => {
       if (selectedPersonId) ctxRef?.setRootPerson(selectedPersonId);
@@ -71,12 +76,19 @@ function buildChartConfig(graph: ModelGraph): ChartConfig<any> {
   const colorSchemeName = String(settings.colorScheme ?? 'generation');
   const descGens = Number(settings.descendantGenerations ?? 4);
 
-  const schemes: StyleScheme[] =
-    colorSchemeName === 'sex'
+  const selectionScheme: StyleScheme = {
+    id: 'oaks-selection',
+    classifyPerson: ({ personId }) => (personId === selectedPersonId ? 'oaks-selected' : undefined),
+  };
+
+  const schemes: StyleScheme[] = [
+    ...(colorSchemeName === 'sex'
       ? [sexScheme(graph)]
       : colorSchemeName === 'none'
         ? []
-        : [generationScheme()];
+        : [generationScheme()]),
+    selectionScheme,
+  ];
 
   /** Handles person card clicks: first click selects; second click re-roots the tree on that descendant. */
   const onPersonClick = (info: ClickInfo) => {
@@ -107,6 +119,9 @@ function buildChartConfig(graph: ModelGraph): ChartConfig<any> {
             drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
           });
       }
+    } else if (chartInstance && rootPersonId) {
+      shouldResetPositionOnLayout = false;
+      chartInstance.update({ startIndi: rootPersonId, baseGeneration }, { animate: false });
     }
     syncToolbar();
   };
@@ -144,6 +159,10 @@ function drawChart(options: { animate: boolean; rebuildConfig: boolean; resetPos
     return;
   }
 
+  viewport.clearEmpty();
+  if (options.resetPosition) {
+    viewport.resetZoomFlag();
+  }
   shouldResetPositionOnLayout = options.resetPosition;
   const viewState = {
     startIndi: rootPersonId,
@@ -187,6 +206,7 @@ createPlugin<'simple'>({
     rootPersonId = init.rootPersonId;
     selectedPersonId = init.selectedPersonId;
     settings = { ...settings, ...init.settings };
+    viewport.setTheme(init.theme);
     viewport.ensureMounted();
     const { resolvedRootId } = await dataStore.fetchData(ctx, {
       rootPersonId,
@@ -215,10 +235,18 @@ createPlugin<'simple'>({
     drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
     scheduleBackgroundMedia(ctx);
   },
-  /** Syncs local selection state and the toolbar when the host shell selects a person. */
+  /** Syncs local selection state, card highlight, and the selection pill when the host shell selects a person. */
   onSelectedPersonChange(personId) {
     selectedPersonId = personId;
+    if (chartInstance && rootPersonId) {
+      shouldResetPositionOnLayout = false;
+      chartInstance.update({ startIndi: rootPersonId, baseGeneration }, { animate: false });
+    }
     syncToolbar();
+  },
+  /** Applies light/dark theme tokens when the host shell switches themes. */
+  onThemeChange(theme) {
+    viewport.setTheme(theme);
   },
   /** Applies updated chart settings, fetches any newly required generations, and re-renders. */
   async onSettingsChange(nextSettings, ctx) {
@@ -241,5 +269,8 @@ createPlugin<'simple'>({
   /** Exports the current chart view as standalone SVG, PNG, PDF, or printable HTML. */
   async onExport(format) {
     return exportChart(format, viewport.getSvg(), viewport.getChartSize(), locale);
+  },
+  onDestroy() {
+    viewport.destroy();
   },
 });
