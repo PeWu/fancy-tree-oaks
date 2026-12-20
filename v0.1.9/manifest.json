@@ -1,0 +1,108 @@
+{
+  "id": "fancy-tree-oaks",
+  "title": "Fancy Tree",
+  "description": "Decorative botanical-style descendant family tree powered by Topola with smooth navigation and SVG, PNG, PDF, and print exports.",
+  "locales": {
+    "pl": {
+      "title": "Ozdobne drzewo",
+      "description": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na Topoli z płynną nawigacją, eksportem do SVG, PNG i PDF oraz obsługą drukowania."
+    }
+  },
+  "author": "Przemek Wiech",
+  "homepageUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "protocolVersion": "1",
+  "networkAccess": [],
+  "supportedFormats": [
+    "simple"
+  ],
+  "capabilities": {
+    "queries": [
+      "getDescendants",
+      "getAll"
+    ],
+    "requiresCompleteDataset": false
+  },
+  "version": "0.1.9",
+  "license": "Apache-2.0",
+  "repositoryUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "readme": "Decorative botanical-style descendant family tree powered by **Topola**. Designed for printable family posters, lineage keepsakes, and visual storytelling.\n\n### Highlights\n\n- **Botanical descendant layout:** Organic branching descendant tree with color-coded cards and portrait avatars.\n- **Interactive navigation:** Smooth zoom, pan, and click-again navigation to re-root the chart on any descendant.\n- **Export & print:** Supports **SVG**, **PNG**, **PDF**, and direct printing.\n- **Offline & private:** Runs 100% offline inside a private browser sandbox.",
+  "changelog": [
+    {
+      "version": "0.1.9",
+      "date": "2026-12-20",
+      "changes": [
+        "Require double-click (or Enter / bottom-left pill) to re-root so single clicks always select only"
+      ]
+    },
+    {
+      "version": "0.1.8",
+      "date": "2026-12-19",
+      "changes": [
+        "Support light and dark themes via `onThemeChange` and `--oaks-*` CSS tokens.",
+        "Highlight the selected person card on `onSelectedPersonChange` and add a bottom-left selection & re-root pill.",
+        "Standardize the bottom-right zoom/fit toolbar, viewport-centered button zoom, ResizeObserver auto-fit, and centered empty state."
+      ]
+    },
+    {
+      "version": "0.1.7",
+      "date": "2026-12-17",
+      "changes": [
+        "Polish English and Polish UI copy, docs, and manifest"
+      ]
+    },
+    {
+      "version": "0.1.6",
+      "date": "2026-12-16",
+      "changes": [
+        "Update Polish re-root button label to \"Pokaż drzewo dla tej osoby\""
+      ]
+    },
+    {
+      "version": "0.1.5",
+      "date": "2026-12-16",
+      "changes": [
+        "Add Polish title and description to the plugin manifest"
+      ]
+    },
+    {
+      "version": "0.1.4",
+      "date": "2026-12-14",
+      "changes": [
+        "Update PDF export library (jsPDF) to 4.2.0"
+      ]
+    },
+    {
+      "version": "0.1.3",
+      "date": "2026-12-14",
+      "changes": [
+        "Remove the redundant remote-source partial-dataset notice banner (generations are already controlled explicitly)"
+      ]
+    },
+    {
+      "version": "0.1.2",
+      "date": "2026-12-13",
+      "changes": [
+        "Fit the entire tree to the viewport on initial display (zooming in or out so the full chart fits the screen)"
+      ]
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-12-13",
+      "changes": [
+        "Load portrait thumbnails asynchronously in the background after initial chart render so switching visualizations is not blocked on portrait fetches"
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-10",
+      "changes": [
+        "Initial standalone OAKS v1 release powered by Topola 4.0",
+        "Organic branching descendant layout with color-by-generation, color-by-sex, and monochrome schemes",
+        "Includes visible-neighborhood portrait loading, EN/PL localization, and SVG/PNG/PDF/print exports"
+      ]
+    }
+  ],
+  "releaseDate": "2026-12-20",
+  "bundleUrl": "https://pewu.github.io/fancy-tree-oaks/v0.1.9/plugin.js",
+  "sha256": "8f42026d883b3a9e1efcc4d0d8c26addd8557d95d7273e200b6b2bc7c92b7542"
+}
