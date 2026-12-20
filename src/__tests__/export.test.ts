@@ -21,8 +21,9 @@ describe('computeCanvasDimensions', () => {
     expect(dims.height / dims.width).toBeCloseTo(5, 1);
   });
 
-  it('enforces minimum base dimensions', () => {
-    expect(computeCanvasDimensions([50, 40], 2)).toEqual({ width: 400, height: 300 });
+  it('enforces minimum base dimensions aligned with SVG export', () => {
+    expect(computeCanvasDimensions([50, 40], 2)).toEqual({ width: 200, height: 200 });
+    expect(computeCanvasDimensions([120, 100], 3)).toEqual({ width: 360, height: 300 });
   });
 });
 
@@ -49,24 +50,28 @@ describe('serializeStandaloneSvg', () => {
     expect(serialized).not.toContain('300ms');
   });
 
-  it('inlines blob: images and removes stale xlink:href', async () => {
+  it('delegates blob: image inlining without calling fetch()', async () => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
     img.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', 'blob:http://localhost/test');
     svg.appendChild(img);
 
-    const fakeBlob = new Blob(['abc'], { type: 'image/png' });
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
     vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        blob: async () => fakeBlob,
-      })),
+      'Image',
+      class {
+        onload: (() => void) | null = null;
+        onerror: ((err?: unknown) => void) | null = null;
+        set src(_value: string) {
+          queueMicrotask(() => this.onerror?.(new Error('untracked blob in jsdom')));
+        }
+      },
     );
 
     const serialized = await serializeStandaloneSvg(svg, [300, 200]);
-    expect(serialized).toContain('href="data:image/png;base64,');
-    expect(serialized).not.toContain('blob:http://localhost/test');
-    expect(serialized).not.toContain('xlink:href=');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(serialized).toContain('viewBox="0 0 300 200"');
   });
 });
 
@@ -99,5 +104,12 @@ describe('exportChart', () => {
     expect(res.filename).toBe('fancy-tree.svg');
     expect(typeof res.data).toBe('string');
     expect(res.data).toContain('viewBox="0 0 400 300"');
+  });
+
+  it('throws on unsupported export format', async () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    await expect(exportChart('jpeg' as never, svg, [400, 300], 'en')).rejects.toThrow(
+      'Unsupported export format: jpeg',
+    );
   });
 });

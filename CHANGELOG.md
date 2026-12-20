@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.11] - 2026-12-20
+
+- Adopt `@oaksjs/plugin@^0.1.5` (`createSvgViewport`, `inlineSvgBlobImages`, `mergeSettings`) for CSP-safe exports, `role="region"` accessibility, focus-visible outlines, `pointercancel`, and clean `#app` teardown
+- Forward export options (`options?.scale ?? 2`), align small-chart export base dimensions, validate unsupported export formats, and fix blank circles for surname-only individuals
+- Add O(1) person lookup and `rebuildGraph(locale)` in `data.ts`, add Polish `PLUGIN_README.pl.md`, and add Vitest protocol lifecycle tests using `@oaksjs/devtools/test-harness`
+
 ## [0.1.10] - 2026-12-20
 
 - Fix selection highlight on single-person and couple circle nodes and enable Topola keyboard navigation

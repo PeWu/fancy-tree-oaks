@@ -109,7 +109,7 @@ export function simpleDataToTopolaModel(data: SimpleData, locale = 'en'): ModelD
     const given = ind.name.given?.trim();
     const surname = ind.name.surname?.trim();
     const full = ind.name.full?.trim();
-    const firstName = given || (surname ? undefined : full || unknownLabel);
+    const firstName = given || surname || full || unknownLabel;
 
     const rec: PersonRecord = {
       id: ind.id,

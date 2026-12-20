@@ -161,6 +161,22 @@ describe('simpleDataToTopolaModel', () => {
     expect(plModel.indis[0].firstName).toBe('N.N.');
   });
 
+  it('populates firstName for surname-only individuals so circles are never blank', () => {
+    const data: SimpleData = {
+      individuals: [
+        makePerson({ id: 'I1', name: { full: 'Kowalski', surname: 'Kowalski' } }),
+        makePerson({ id: 'I2', name: { full: '  ', surname: 'Nowak' } }),
+      ],
+      families: [],
+    };
+
+    const model = simpleDataToTopolaModel(data, 'pl');
+    expect(model.indis[0].firstName).toBe('Kowalski');
+    expect(model.indis[0].lastName).toBe('Kowalski');
+    expect(model.indis[1].firstName).toBe('Nowak');
+    expect(model.indis[1].lastName).toBe('Nowak');
+  });
+
   it('preserves confirmed-without-details events, maiden name, and omits images', () => {
     const data: SimpleData = {
       individuals: [

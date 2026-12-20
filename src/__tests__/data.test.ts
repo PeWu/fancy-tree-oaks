@@ -83,7 +83,16 @@ describe('createDataStore', () => {
     expect(getAll).toHaveBeenCalledTimes(1);
     expect(getAll).toHaveBeenCalledWith({ signal: controller.signal });
     expect(store.hasPerson('I1')).toBe(true);
+    expect(store.getPerson('I1')?.name.full).toBe('Alice');
     expect(store.hasPerson('I_MISSING')).toBe(false);
+    expect(store.getPerson('I_MISSING')).toBeUndefined();
+    expect(store.getPerson(null)).toBeUndefined();
+
+    // rebuildGraph refreshes the Topola ModelGraph for a new locale
+    const prevGraph = store.getGraph();
+    const rebuilt = store.rebuildGraph('pl');
+    expect(rebuilt).not.toBeNull();
+    expect(rebuilt).not.toBe(prevGraph);
 
     // Second fetch on eager source reuses cached graph without re-fetching
     const second = await store.fetchData(ctx, {
