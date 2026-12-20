@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.10] - 2026-12-20
+
+- Fix selection highlight on single-person and couple circle nodes and enable Topola keyboard navigation
+- Adopt `@oaksjs/plugin@^0.1.4` theme, chrome, and `createRenderController()` helpers with full `onDestroy()` chart disposal
+- Fix >4096px PNG/PDF export aspect ratio, add `N.N.` fallback, remove unused portrait fetcher, and add Vitest test suite
+
 ## [0.1.9] - 2026-12-20
 
 - Require double-click (or Enter / bottom-left pill) to re-root so single clicks always select only

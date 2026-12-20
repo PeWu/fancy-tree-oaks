@@ -20,6 +20,7 @@ export const I18N = {
     chartAriaLabel: 'Fancy Tree',
     printTitle: 'Fancy Tree',
     empty: 'No people to display.',
+    unknownPerson: 'N.N.',
   },
   pl: {
     sectionTitle: 'Opcje ozdobnego drzewa',
@@ -32,9 +33,10 @@ export const I18N = {
     zoomIn: 'Powiększ',
     zoomOut: 'Pomniejsz',
     resetRoot: 'Ustaw jako osobę główną',
-    chartAriaLabel: 'Drzewo ozdobne',
-    printTitle: 'Drzewo ozdobne',
+    chartAriaLabel: 'Ozdobne drzewo',
+    printTitle: 'Ozdobne drzewo',
     empty: 'Brak osób do wyświetlenia.',
+    unknownPerson: 'N.N.',
   },
 } as const;
 

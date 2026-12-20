@@ -8,13 +8,13 @@ Decorative botanical-style descendant family tree plugin for [OAKS v1](https://g
 
 Load this plugin in any OAKS v1 shell using its versioned manifest URL:
 
-- **v0.1.0 manifest:** https://pewu.github.io/fancy-tree-oaks/v0.1.0/manifest.json
+- **Latest manifest:** https://pewu.github.io/fancy-tree-oaks/v0.1.9/manifest.json
 
 ## Features
 
 - **Organic descendant layout:** Decorative branching family tree for printable posters and keepsakes
 - **Color schemes & depth:** Color by generation, by sex, or monochrome; configurable descendant depth (1–8 generations)
-- **Interactive navigation:** Click once to select, click again to smoothly re-root the chart on any descendant; portrait avatars fetched through the OAKS media proxy
+- **Interactive navigation:** Click once to select, double-click or press Enter to smoothly re-root the chart on any descendant, plus keyboard navigation
 - **Exports:** Standalone SVG, PNG, PDF, and print HTML
 - **Zero-egress offline bundle:** Runs inside `<iframe sandbox="allow-scripts">` with zero external network requests
 
@@ -24,6 +24,7 @@ Load this plugin in any OAKS v1 shell using its versioned manifest URL:
 pnpm install
 pnpm dev          # Launch OAKS Dev Shell at http://127.0.0.1:4173/
 pnpm typecheck    # Strict TypeScript check
+pnpm test         # Run Vitest unit & protocol tests
 pnpm build        # Bundle dist/plugin.js & emit assembled dist/manifest.json
 pnpm validate     # Validate dist/manifest.json schema, SHA-256 & 3 MB size budget
 ```

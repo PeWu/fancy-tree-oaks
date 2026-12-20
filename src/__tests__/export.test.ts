@@ -1,0 +1,103 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as i18n from '../i18n.js';
+import { computeCanvasDimensions, exportChart, serializeStandaloneSvg } from '../export.js';
+
+describe('computeCanvasDimensions', () => {
+  it('scales uniformly when within 4096px bounds', () => {
+    expect(computeCanvasDimensions([800, 600], 2)).toEqual({ width: 1600, height: 1200 });
+  });
+
+  it('clamps wide charts uniformly without distorting aspect ratio', () => {
+    const dims = computeCanvasDimensions([5000, 1000], 2);
+    expect(dims.width).toBe(4096);
+    expect(dims.height).toBe(Math.round(1000 * (4096 / 5000)));
+    expect(dims.width / dims.height).toBeCloseTo(5, 1);
+  });
+
+  it('clamps tall charts uniformly without distorting aspect ratio', () => {
+    const dims = computeCanvasDimensions([1000, 5000], 2);
+    expect(dims.height).toBe(4096);
+    expect(dims.width).toBe(Math.round(1000 * (4096 / 5000)));
+    expect(dims.height / dims.width).toBeCloseTo(5, 1);
+  });
+
+  it('enforces minimum base dimensions', () => {
+    expect(computeCanvasDimensions([50, 40], 2)).toEqual({ width: 400, height: 300 });
+  });
+});
+
+describe('serializeStandaloneSvg', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns an empty svg when svgEl is null', async () => {
+    const result = await serializeStandaloneSvg(null, [800, 600]);
+    expect(result).toBe('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+  });
+
+  it('clears transform and transition styles and sets viewBox', async () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.style.transform = 'translate(50px, 20px) scale(1.5)';
+    svg.style.transition = 'transform 300ms ease';
+
+    const serialized = await serializeStandaloneSvg(svg, [640.2, 480.7]);
+    expect(serialized).toContain('width="641"');
+    expect(serialized).toContain('height="481"');
+    expect(serialized).toContain('viewBox="0 0 641 481"');
+    expect(serialized).not.toContain('translate(');
+    expect(serialized).not.toContain('300ms');
+  });
+
+  it('inlines blob: images and removes stale xlink:href', async () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    img.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', 'blob:http://localhost/test');
+    svg.appendChild(img);
+
+    const fakeBlob = new Blob(['abc'], { type: 'image/png' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        blob: async () => fakeBlob,
+      })),
+    );
+
+    const serialized = await serializeStandaloneSvg(svg, [300, 200]);
+    expect(serialized).toContain('href="data:image/png;base64,');
+    expect(serialized).not.toContain('blob:http://localhost/test');
+    expect(serialized).not.toContain('xlink:href=');
+  });
+});
+
+describe('exportChart', () => {
+  it('exports localized print-html with escaped title', async () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    const enRes = await exportChart('print-html', svg, [400, 300], 'en');
+    expect(enRes.mimeType).toBe('text/html');
+    expect(enRes.filename).toBe('fancy-tree.html');
+    expect(enRes.data).toContain('<html lang="en">');
+    expect(enRes.data).toContain('<title>Fancy Tree</title>');
+
+    const plRes = await exportChart('print-html', svg, [400, 300], 'pl-PL');
+    expect(plRes.data).toContain('<html lang="pl">');
+    expect(plRes.data).toContain('<title>Ozdobne drzewo</title>');
+
+    vi.spyOn(i18n, 'tr').mockReturnValueOnce({
+      ...i18n.I18N.en,
+      printTitle: '<Fancy & "Tree">',
+    } as unknown as i18n.Strings);
+    const escapedRes = await exportChart('print-html', svg, [400, 300], 'en');
+    expect(escapedRes.data).toContain('<title>&lt;Fancy &amp; &quot;Tree&quot;&gt;</title>');
+  });
+
+  it('exports standalone svg', async () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const res = await exportChart('svg', svg, [400, 300], 'en');
+    expect(res.mimeType).toBe('image/svg+xml');
+    expect(res.filename).toBe('fancy-tree.svg');
+    expect(typeof res.data).toBe('string');
+    expect(res.data).toContain('viewBox="0 0 400 300"');
+  });
+});

@@ -18,6 +18,7 @@ import type {
   ModelData,
   PersonRecord,
 } from 'topola/model';
+import { tr } from './i18n.js';
 
 /** Maps an OAKS date qualifier (`about`/`calculated`/`estimated`) to Topola's short GEDCOM code. */
 function mapQualifier(q: SimpleDate['qualifier']): string | undefined {
@@ -92,37 +93,34 @@ function simpleEventToTopola(ev: SimpleEvent | undefined): EventRecord | undefin
 }
 
 /**
- * Adapts OAKS v1 `SimpleData` and resolved portrait URLs into Topola `ModelData`,
- * filtering out references to unloaded families or individuals so Topola never sees dangling links.
+ * Adapts OAKS v1 `SimpleData` into Topola `ModelData`, filtering out references
+ * to unloaded families or individuals so Topola never sees dangling links.
  */
-export function simpleDataToTopolaModel(
-  data: SimpleData,
-  mediaUrls: ReadonlyMap<string, string>,
-): ModelData {
+export function simpleDataToTopolaModel(data: SimpleData, locale = 'en'): ModelData {
   const familyIds = new Set(data.families.map((f) => f.id));
   const personIds = new Set(data.individuals.map((i) => i.id));
+  const unknownLabel = tr(locale).unknownPerson;
 
   const indis: PersonRecord[] = data.individuals.map((ind: SimpleIndividual) => {
     const famc = ind.famc.find((fid) => familyIds.has(fid));
     const fams = ind.fams.filter((fid) => familyIds.has(fid));
     const maiden = ind.alternateNames?.find((n) => n.surname && n.surname !== ind.name.surname);
 
-    const images = ind.mediaIds
-      .map((mid) => mediaUrls.get(mid))
-      .filter((u): u is string => Boolean(u))
-      .map((url) => ({ url }));
+    const given = ind.name.given?.trim();
+    const surname = ind.name.surname?.trim();
+    const full = ind.name.full?.trim();
+    const firstName = given || (surname ? undefined : full || unknownLabel);
 
     const rec: PersonRecord = {
       id: ind.id,
-      firstName: ind.name.given ?? (ind.name.surname ? undefined : ind.name.full),
-      lastName: ind.name.surname,
+      ...(firstName ? { firstName } : {}),
+      ...(surname ? { lastName: surname } : {}),
       ...(maiden?.surname ? { maidenName: maiden.surname } : {}),
       ...(famc ? { famc } : {}),
       fams,
       ...(ind.sex !== 'U' ? { sex: ind.sex } : {}),
       ...(ind.birth ? { birth: simpleEventToTopola(ind.birth) } : {}),
       ...(ind.death ? { death: simpleEventToTopola(ind.death) } : {}),
-      ...(images.length > 0 ? { images } : {}),
       ...(ind.occupations?.length ? { occupations: ind.occupations } : {}),
       ...(ind.titles?.length ? { titles: ind.titles } : {}),
       ...(ind.notes?.length ? { notes: ind.notes } : {}),

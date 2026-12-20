@@ -2,7 +2,7 @@
  * Entry point for the `fancy-tree-oaks` OAKS v1 visualization plugin.
  *
  * Wires the OAKS plugin lifecycle to Topola's decorative botanical descendant chart,
- * delegating localization/settings, viewport pan/zoom, data/media loading,
+ * delegating localization/settings, viewport pan/zoom, data loading,
  * and standalone exports to focused modules.
  */
 
@@ -13,6 +13,7 @@ import {
   type OaksPluginContext,
   type SettingsValues,
 } from '@oaksjs/plugin';
+import { createRenderController, isCancelledError } from '@oaksjs/plugin/helpers';
 import {
   createChart,
   type Chart,
@@ -25,7 +26,7 @@ import type { ModelGraph } from 'topola/model';
 import { createFancyConfig, generationScheme, sexScheme } from 'topola/presets';
 import { createDataStore } from './data.js';
 import { exportChart } from './export.js';
-import { buildSettingsSchema, DEFAULT_SETTINGS } from './i18n.js';
+import { buildSettingsSchema, DEFAULT_SETTINGS, tr } from './i18n.js';
 import { createViewport } from './viewport.js';
 
 // ---------------------------------------------------------------------------
@@ -34,6 +35,7 @@ import { createViewport } from './viewport.js';
 
 const viewport = createViewport();
 const dataStore = createDataStore();
+const renderController = createRenderController();
 
 let ctxRef: OaksPluginContext<'simple'> | null = null;
 let locale = 'en';
@@ -60,7 +62,9 @@ function syncToolbar() {
   const selectedIndi = selectedPersonId
     ? dataStore.getData().individuals.find((p) => p.id === selectedPersonId)
     : undefined;
-  const selectedName = selectedIndi?.name.full?.trim() || selectedPersonId || null;
+  const selectedName = selectedIndi
+    ? selectedIndi.name.full?.trim() || tr(locale).unknownPerson
+    : null;
   viewport.renderChrome({
     locale,
     selectedName,
@@ -100,23 +104,31 @@ function buildChartConfig(graph: ModelGraph): ChartConfig<any> {
       baseGeneration = info.generation;
       ctxRef?.setRootPerson(info.id);
       if (ctxRef?.init.sourceInfo.isEager && chartInstance) {
+        renderController.cancel();
         shouldResetPositionOnLayout = true;
         chartInstance.update({ startIndi: rootPersonId, baseGeneration }, { animate: true });
-        // Fetch portraits for the newly revealed descendants in the background, then refresh cards in place
-        const activeCtx = ctxRef;
-        void dataStore
-          .loadNeighborhoodMedia(activeCtx, { rootPersonId, selectedPersonId, settings })
-          .then((graphRebuilt) => {
-            if (graphRebuilt) {
-              drawChart({ animate: false, rebuildConfig: true, resetPosition: false });
-            }
-          });
       } else if (ctxRef) {
-        void dataStore
-          .fetchData(ctxRef, { rootPersonId, selectedPersonId, settings })
-          .then(({ graphChanged, resolvedRootId }) => {
+        const activeCtx = ctxRef;
+        const targetRootId = rootPersonId;
+        void renderController
+          .run(async (token) => {
+            const { graphChanged, resolvedRootId } = await dataStore.fetchData(activeCtx, {
+              rootPersonId: targetRootId,
+              settings,
+              locale,
+              signal: token.signal,
+            });
+            if (!token.isCurrent()) return;
             rootPersonId = resolvedRootId;
             drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
+          })
+          .catch((err) => {
+            if (!isCancelledError(err)) {
+              activeCtx.reportFatalError(
+                err instanceof Error ? err.message : String(err),
+                err instanceof Error ? err.stack : undefined,
+              );
+            }
           });
       }
     } else if (chartInstance && rootPersonId) {
@@ -140,6 +152,7 @@ function buildChartConfig(graph: ModelGraph): ChartConfig<any> {
     schemes,
     animate: true,
     expanders: false,
+    keyboard: true,
     maxDescendantGenerations: descGens,
     onPersonClick,
     onLayout,
@@ -153,7 +166,14 @@ function drawChart(options: { animate: boolean; rebuildConfig: boolean; resetPos
   if (!svgEl) return;
 
   const graph = dataStore.getGraph();
-  if (!rootPersonId || dataStore.getData().individuals.length === 0 || !graph) {
+  if (
+    !rootPersonId ||
+    !dataStore.hasPerson(rootPersonId) ||
+    dataStore.getData().individuals.length === 0 ||
+    !graph
+  ) {
+    chartInstance?.dispose();
+    chartInstance = null;
     viewport.renderEmpty(locale);
     syncToolbar();
     return;
@@ -183,17 +203,6 @@ function drawChart(options: { animate: boolean; rebuildConfig: boolean; resetPos
   syncToolbar();
 }
 
-/** Fetches missing portraits in the background and refreshes cards in place without blocking initial render. */
-function scheduleBackgroundMedia(ctx: OaksPluginContext<'simple'>) {
-  void dataStore
-    .loadNeighborhoodMedia(ctx, { rootPersonId, selectedPersonId, settings })
-    .then((graphRebuilt) => {
-      if (graphRebuilt) {
-        drawChart({ animate: false, rebuildConfig: true, resetPosition: false });
-      }
-    });
-}
-
 // ---------------------------------------------------------------------------
 // OAKS v1 Plugin Lifecycle Registration
 // ---------------------------------------------------------------------------
@@ -205,17 +214,21 @@ createPlugin<'simple'>({
     locale = init.locale;
     rootPersonId = init.rootPersonId;
     selectedPersonId = init.selectedPersonId;
-    settings = { ...settings, ...init.settings };
+    baseGeneration = 0;
+    settings = { ...DEFAULT_SETTINGS, ...init.settings };
     viewport.setTheme(init.theme);
     viewport.ensureMounted();
-    const { resolvedRootId } = await dataStore.fetchData(ctx, {
-      rootPersonId,
-      selectedPersonId,
-      settings,
+    await renderController.run(async (token) => {
+      const { resolvedRootId } = await dataStore.fetchData(ctx, {
+        rootPersonId,
+        settings,
+        locale,
+        signal: token.signal,
+      });
+      if (!token.isCurrent()) return;
+      rootPersonId = resolvedRootId;
+      drawChart({ animate: false, rebuildConfig: true, resetPosition: true });
     });
-    rootPersonId = resolvedRootId;
-    drawChart({ animate: false, rebuildConfig: true, resetPosition: true });
-    scheduleBackgroundMedia(ctx);
     return {
       settingsSchema: buildSettingsSchema(locale),
       supportedExports: ['svg', 'png', 'pdf', 'print-html'] satisfies ExportFormat[],
@@ -226,19 +239,23 @@ createPlugin<'simple'>({
     // Skip echo notifications when re-rooting was already initiated locally via `onPersonClick`
     if (personId === rootPersonId && chartInstance) return;
     rootPersonId = personId;
-    const { graphChanged, resolvedRootId } = await dataStore.fetchData(ctx, {
-      rootPersonId,
-      selectedPersonId,
-      settings,
+    baseGeneration = 0;
+    await renderController.run(async (token) => {
+      const { graphChanged, resolvedRootId } = await dataStore.fetchData(ctx, {
+        rootPersonId: personId,
+        settings,
+        locale,
+        signal: token.signal,
+      });
+      if (!token.isCurrent()) return;
+      rootPersonId = resolvedRootId;
+      drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
     });
-    rootPersonId = resolvedRootId;
-    drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
-    scheduleBackgroundMedia(ctx);
   },
   /** Syncs local selection state, card highlight, and the selection pill when the host shell selects a person. */
   onSelectedPersonChange(personId) {
     selectedPersonId = personId;
-    if (chartInstance && rootPersonId) {
+    if (chartInstance && rootPersonId && dataStore.hasPerson(rootPersonId)) {
       shouldResetPositionOnLayout = false;
       chartInstance.update({ startIndi: rootPersonId, baseGeneration }, { animate: false });
     }
@@ -251,14 +268,17 @@ createPlugin<'simple'>({
   /** Applies updated chart settings, fetches any newly required generations, and re-renders. */
   async onSettingsChange(nextSettings, ctx) {
     settings = { ...settings, ...nextSettings };
-    const { resolvedRootId } = await dataStore.fetchData(ctx, {
-      rootPersonId,
-      selectedPersonId,
-      settings,
+    await renderController.run(async (token) => {
+      const { resolvedRootId } = await dataStore.fetchData(ctx, {
+        rootPersonId,
+        settings,
+        locale,
+        signal: token.signal,
+      });
+      if (!token.isCurrent()) return;
+      rootPersonId = resolvedRootId;
+      drawChart({ animate: true, rebuildConfig: true, resetPosition: true });
     });
-    rootPersonId = resolvedRootId;
-    drawChart({ animate: true, rebuildConfig: true, resetPosition: true });
-    scheduleBackgroundMedia(ctx);
   },
   /** Updates the active locale, pushes a localized settings schema to the shell, and redraws labels. */
   onLocaleChange(nextLocale, ctx) {
@@ -271,6 +291,10 @@ createPlugin<'simple'>({
     return exportChart(format, viewport.getSvg(), viewport.getChartSize(), locale);
   },
   onDestroy() {
+    renderController.cancel();
+    chartInstance?.dispose();
+    chartInstance = null;
     viewport.destroy();
+    ctxRef = null;
   },
 });
