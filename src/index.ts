@@ -90,12 +90,12 @@ function buildChartConfig(graph: ModelGraph): ChartConfig<any> {
     selectionScheme,
   ];
 
-  /** Handles person card clicks: first click selects; second click re-roots the tree on that descendant. */
+  /** Handles person card clicks: single click selects; double-click or Enter re-roots the tree on that descendant. */
   const onPersonClick = (info: ClickInfo) => {
-    const prevSelected = selectedPersonId;
+    const isActivate = info.event.detail >= 2 || info.event.detail === 0;
     selectedPersonId = info.id;
     ctxRef?.selectPerson(info.id);
-    if (prevSelected === info.id && info.id !== rootPersonId) {
+    if (isActivate && info.id !== rootPersonId) {
       rootPersonId = info.id;
       baseGeneration = info.generation;
       ctxRef?.setRootPerson(info.id);
