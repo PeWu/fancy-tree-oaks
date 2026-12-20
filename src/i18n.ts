@@ -20,6 +20,8 @@ export const I18N = {
     chartAriaLabel: 'Fancy Tree',
     printTitle: 'Fancy Tree',
     empty: 'No people to display.',
+    loadError: 'Could not load family tree data.',
+    dismiss: 'Dismiss',
     unknownPerson: 'N.N.',
   },
   pl: {
@@ -36,6 +38,8 @@ export const I18N = {
     chartAriaLabel: 'Ozdobne drzewo',
     printTitle: 'Ozdobne drzewo',
     empty: 'Brak osób do wyświetlenia.',
+    loadError: 'Nie udało się wczytać danych drzewa.',
+    dismiss: 'Zamknij',
     unknownPerson: 'N.N.',
   },
 } as const;
@@ -44,7 +48,14 @@ export type Strings = (typeof I18N)[keyof typeof I18N];
 
 /** Returns localized UI strings for the given BCP-47 locale tag. */
 export function tr(locale: string): Strings {
-  return locale.startsWith('pl') ? I18N.pl : I18N.en;
+  return locale.toLowerCase().startsWith('pl') ? I18N.pl : I18N.en;
+}
+
+/** Clamps `descendantGenerations` to `[1, 8]` with a fallback of `4`. */
+export function clampDescendantGenerations(value: unknown): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 4;
+  return Math.min(8, Math.max(1, Math.round(n)));
 }
 
 /** Default plugin settings matching `buildSettingsSchema`. */

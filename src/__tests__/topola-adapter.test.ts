@@ -161,7 +161,7 @@ describe('simpleDataToTopolaModel', () => {
     expect(plModel.indis[0].firstName).toBe('N.N.');
   });
 
-  it('populates firstName for surname-only individuals so circles are never blank', () => {
+  it('omits firstName for surname-only individuals instead of duplicating surname', () => {
     const data: SimpleData = {
       individuals: [
         makePerson({ id: 'I1', name: { full: 'Kowalski', surname: 'Kowalski' } }),
@@ -171,9 +171,9 @@ describe('simpleDataToTopolaModel', () => {
     };
 
     const model = simpleDataToTopolaModel(data, 'pl');
-    expect(model.indis[0].firstName).toBe('Kowalski');
+    expect(model.indis[0].firstName).toBeUndefined();
     expect(model.indis[0].lastName).toBe('Kowalski');
-    expect(model.indis[1].firstName).toBe('Nowak');
+    expect(model.indis[1].firstName).toBeUndefined();
     expect(model.indis[1].lastName).toBe('Nowak');
   });
 

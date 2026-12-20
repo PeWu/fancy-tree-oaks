@@ -11,11 +11,19 @@ const MIN_EXPORT_SIDE = 100;
 const MAX_CANVAS_SIDE = 4096;
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
+/** Validates that an export scale factor is a positive finite number. */
+function assertValidScale(scale: number): void {
+  if (!Number.isFinite(scale) || scale <= 0) {
+    throw new Error('Export scale must be a positive finite number');
+  }
+}
+
 /** Computes aspect-ratio-preserving canvas pixel dimensions capped at 4096px per side. */
 export function computeCanvasDimensions(
   chartSize: [number, number],
   scale = 2,
 ): { width: number; height: number } {
+  assertValidScale(scale);
   const [w, h] = chartSize;
   const width = Math.max(MIN_EXPORT_SIDE, Math.ceil(w));
   const height = Math.max(MIN_EXPORT_SIDE, Math.ceil(h));
@@ -55,12 +63,16 @@ export async function renderSvgToCanvas(
   chartSize: [number, number],
   scale = 2,
 ): Promise<HTMLCanvasElement> {
+  assertValidScale(scale);
   const svgStr = await serializeStandaloneSvg(svgEl, chartSize);
   const { width, height } = computeCanvasDimensions(chartSize, scale);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const g = canvas.getContext('2d')!;
+  const g = canvas.getContext('2d');
+  if (!g) {
+    throw new Error('Could not obtain 2D canvas context');
+  }
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -73,7 +85,7 @@ export async function renderSvgToCanvas(
         g.drawImage(img, 0, 0, canvas.width, canvas.height);
         resolve();
       };
-      img.onerror = reject;
+      img.onerror = () => reject(new Error('Failed to load serialized SVG into Image'));
       img.src = url;
     });
   } finally {
@@ -96,6 +108,7 @@ export async function exportChart(
     return { mimeType: 'image/svg+xml', data: svg, filename: 'fancy-tree.svg' };
   }
   if (format === 'png') {
+    assertValidScale(scale);
     const canvas = await renderSvgToCanvas(svgEl, chartSize, scale);
     const blob = await new Promise<Blob>((res, rej) =>
       canvas.toBlob((b) => (b ? res(b) : rej(new Error('PNG export failed'))), 'image/png'),
@@ -103,6 +116,7 @@ export async function exportChart(
     return { mimeType: 'image/png', data: await blob.arrayBuffer(), filename: 'fancy-tree.png' };
   }
   if (format === 'pdf') {
+    assertValidScale(scale);
     const canvas = await renderSvgToCanvas(svgEl, chartSize, scale);
     const imgData = canvas.toDataURL('image/png');
     const orientation = canvas.width >= canvas.height ? 'l' : 'p';
@@ -120,7 +134,7 @@ export async function exportChart(
   }
   if (format === 'print-html') {
     const svg = await serializeStandaloneSvg(svgEl, chartSize);
-    const lang = locale.startsWith('pl') ? 'pl' : 'en';
+    const lang = locale.toLowerCase().startsWith('pl') ? 'pl' : 'en';
     const title = escapeHtml(tr(locale).printTitle);
     return {
       mimeType: 'text/html',

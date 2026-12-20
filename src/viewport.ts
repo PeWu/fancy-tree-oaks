@@ -31,10 +31,12 @@ export interface ChartViewport {
   resetZoomFlag(): void;
   /** Fits the full chart bounding box within the viewport. */
   fitToViewport(options?: { animate?: boolean }): void;
-  /** Shows the centered empty-state overlay. */
-  renderEmpty(locale: string): void;
+  /** Shows the centered empty-state overlay (with an optional custom message). */
+  renderEmpty(locale: string, message?: string): void;
   /** Hides the empty-state overlay when a chart is rendered. */
   clearEmpty(): void;
+  /** Shows or hides a dismissible top-left status notice banner. */
+  setNotice(message: string | null, dismissLabel?: string): void;
   /** Updates the bottom-right zoom/fit toolbar labels and bottom-left selection pill. */
   renderChrome(state: SelectionPillState): void;
   /** Cleans up observers, global listeners, and `#app` children on plugin teardown. */
@@ -68,6 +70,7 @@ export function createViewport(): ChartViewport {
       zoomFit: defaultLabels.fitView,
       zoomIn: defaultLabels.zoomIn,
     },
+    withNoticeBanner: true,
     fitMode: 'contain',
     animationTransition: `transform ${ANIMATION_MOVE_MS}ms ease-in-out ${ANIMATION_FADE_MS}ms`,
     dragIgnoreSelector: 'button,.person-region',
@@ -81,8 +84,9 @@ export function createViewport(): ChartViewport {
     getChartSize: () => svgViewport.getChartSize(),
     resetZoomFlag: () => svgViewport.resetZoomFlag(),
     fitToViewport: (options) => svgViewport.fitToViewport(options),
-    renderEmpty: (locale) => svgViewport.showEmpty(tr(locale).empty),
+    renderEmpty: (locale, message) => svgViewport.showEmpty(message ?? tr(locale).empty),
     clearEmpty: () => svgViewport.hideEmpty(),
+    setNotice: (message, dismissLabel) => svgViewport.setNotice(message, dismissLabel),
     renderChrome: ({ locale, selectedName, showResetRoot, onResetRoot }) => {
       const s = tr(locale);
       svgViewport.setAriaLabel(s.chartAriaLabel);

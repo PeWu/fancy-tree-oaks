@@ -179,11 +179,11 @@ describe('createDataStore', () => {
     expect(store.hasPerson(result.resolvedRootId)).toBe(false);
   });
 
-  it('falls back to first individual or null when rootPersonId is null', async () => {
+  it('returns empty data without calling getAll when lazy source has rootPersonId: null', async () => {
     const store = createDataStore();
-    const { ctx } = makeMockCtx({
+    const { ctx, getAll, getDescendants } = makeMockCtx({
       isEager: false,
-      getAllData: { individuals: [], families: [] },
+      getAllData: { individuals: [makeIndi('I1', 'Alice')], families: [] },
     });
 
     const empty = await store.fetchData(ctx, {
@@ -192,5 +192,33 @@ describe('createDataStore', () => {
     });
     expect(empty.resolvedRootId).toBeNull();
     expect(store.hasPerson(empty.resolvedRootId)).toBe(false);
+    expect(getAll).not.toHaveBeenCalled();
+    expect(getDescendants).not.toHaveBeenCalled();
+  });
+
+  it('clamps descendantGenerations to [1, 8] with fallback 4 for lazy queries', async () => {
+    const store = createDataStore();
+    const { ctx, getDescendants } = makeMockCtx({ isEager: false });
+
+    await store.fetchData(ctx, { rootPersonId: 'I1', settings: { descendantGenerations: 20 } });
+    expect(getDescendants).toHaveBeenLastCalledWith(
+      { personId: 'I1', generations: 8 },
+      { signal: undefined },
+    );
+
+    await store.fetchData(ctx, { rootPersonId: 'I1', settings: { descendantGenerations: 0 } });
+    expect(getDescendants).toHaveBeenLastCalledWith(
+      { personId: 'I1', generations: 1 },
+      { signal: undefined },
+    );
+
+    await store.fetchData(ctx, {
+      rootPersonId: 'I1',
+      settings: { descendantGenerations: Number.NaN },
+    });
+    expect(getDescendants).toHaveBeenLastCalledWith(
+      { personId: 'I1', generations: 4 },
+      { signal: undefined },
+    );
   });
 });

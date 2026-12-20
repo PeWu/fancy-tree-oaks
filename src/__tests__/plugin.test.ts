@@ -238,4 +238,121 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
       host.close();
     }
   });
+
+  it('recovers from non-CANCELLED query errors in onInit and updates error copy on onLocaleChange', async () => {
+    const host = createMockPluginHost({
+      sourceInfo: { isEager: false },
+      onGetDescendants: async () => {
+        throw new Error('Network unreachable');
+      },
+    });
+    const plugin = createPlugin(createFancyTreePluginCallbacks(), { port: host.port });
+
+    try {
+      await host.waitForBooted();
+      const ready = await host.init({ rootPersonId: 'I1', locale: 'en' });
+      expect(ready.supportedExports).toEqual(['svg', 'png', 'pdf', 'print-html']);
+      expect(host.fatalErrors).toEqual([]);
+
+      const emptyEl = document.querySelector('.oaks-empty') as HTMLElement | null;
+      expect(emptyEl?.hidden).toBe(false);
+      expect(emptyEl?.textContent).toBe('Could not load family tree data.');
+
+      await host.setLocale('pl-PL');
+      expect(emptyEl?.textContent).toBe('Nie udało się wczytać danych drzewa.');
+      expect(host.fatalErrors).toEqual([]);
+    } finally {
+      plugin.destroy();
+      host.close();
+    }
+  });
+
+  it('preserves the last valid chart and shows a localized notice on non-CANCELLED errors in onRootPersonChange and onSettingsChange', async () => {
+    let failNext = false;
+    const host = createMockPluginHost({
+      sourceInfo: { isEager: false },
+      onGetDescendants: async () => {
+        if (failNext) {
+          throw new Error('Temporary server error');
+        }
+        return { format: 'simple', data: SAMPLE_DATA, complete: false };
+      },
+    });
+    const plugin = createPlugin(createFancyTreePluginCallbacks(), { port: host.port });
+
+    try {
+      await host.waitForBooted();
+      await host.init({ rootPersonId: 'I1', selectedPersonId: 'I1', locale: 'en' });
+
+      const svg = document.getElementById('fancy-tree-chart');
+      expect(svg?.querySelectorAll('.person-region').length).toBeGreaterThan(0);
+
+      // Fail onRootPersonChange: chart stays rendered, notice is shown, no fatalError
+      failNext = true;
+      await host.setRootPerson('I2');
+      expect(host.fatalErrors).toEqual([]);
+      expect(svg?.querySelectorAll('.person-region').length).toBeGreaterThan(0);
+      const notice = document.querySelector('.oaks-notice') as HTMLElement | null;
+      expect(notice?.hidden).toBe(false);
+      expect(notice?.textContent).toContain('Could not load family tree data.');
+
+      // Switching locale re-localizes the notice banner
+      await host.setLocale('PL');
+      expect(notice?.textContent).toContain('Nie udało się wczytać danych drzewa.');
+
+      // Subsequent successful onSettingsChange clears the notice
+      failNext = false;
+      await host.setSettings({ colorScheme: 'sex', descendantGenerations: 3 });
+      expect(notice?.hidden).toBe(true);
+      expect(host.fatalErrors).toEqual([]);
+    } finally {
+      plugin.destroy();
+      host.close();
+    }
+  });
+
+  it('announces full person names via personLabel and renders surname-only circles cleanly', async () => {
+    const dataWithSurnameOnly: SimpleData = {
+      individuals: [
+        makeIndi('I1', 'Alice Smith', { sex: 'F', fams: ['F1'] }),
+        {
+          id: 'I2',
+          name: { full: 'Kowalski', surname: 'Kowalski' },
+          sex: 'M',
+          famc: ['F1'],
+          fams: [],
+          mediaIds: [],
+        },
+      ],
+      families: [{ id: 'F1', wife: 'I1', children: ['I2'] }],
+    };
+    const host = createMockPluginHost({
+      defaultData: dataWithSurnameOnly,
+      sourceInfo: { isEager: true },
+    });
+    const plugin = createPlugin(createFancyTreePluginCallbacks(), { port: host.port });
+
+    try {
+      await host.waitForBooted();
+      await host.init({ rootPersonId: 'I1', selectedPersonId: 'I1', locale: 'en' });
+
+      const regions = Array.from(document.querySelectorAll('#fancy-tree-chart .person-region'));
+      const ariaLabels = regions.map((r) => r.getAttribute('aria-label'));
+      expect(ariaLabels).toContain('Alice Smith');
+      expect(ariaLabels).toContain('Kowalski');
+
+      const texts = regions.map((r) => r.textContent?.trim());
+      expect(texts).toContain('Alice');
+      expect(texts).toContain('Kowalski');
+
+      // Selection change uses patchConfig fast path and updates oaks-selected class
+      await host.setSelectedPerson('I2');
+      const selected = document.querySelectorAll('#fancy-tree-chart .person-region.oaks-selected');
+      expect(selected.length).toBe(1);
+      expect(selected[0]?.getAttribute('aria-label')).toBe('Kowalski');
+    } finally {
+      plugin.destroy();
+      host.close();
+    }
+  });
 });

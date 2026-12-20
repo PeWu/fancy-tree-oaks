@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.12] - 2026-12-20
+
+- Upgrade to `topola@^4.2.0`, `@oaksjs/plugin@^0.1.6`, and `@oaksjs/devtools@^0.3.2`, using `patchConfig({ schemes })` for zero-relayout selection highlights, `personLabel` for full-name SVG accessibility, and `autoMountPlugin`
+- Recover from non-cancelled query errors with a localized in-pane notice or empty state while preserving the last valid chart, and separate `renderedRootId` from `pendingRootId` to prevent root desync on failed/cancelled lazy fetches
+- Avoid `getAll()` on lazy sources when `rootPersonId` is null, replace `JSON.stringify` diffing with structural field comparison, validate export scale and canvas context, clamp `descendantGenerations` to `[1, 8]`, and keep `baseGeneration` consistent across re-root paths
+
 ## [0.1.11] - 2026-12-20
 
 - Adopt `@oaksjs/plugin@^0.1.5` (`createSvgViewport`, `inlineSvgBlobImages`, `mergeSettings`) for CSP-safe exports, `role="region"` accessibility, focus-visible outlines, `pointercancel`, and clean `#app` teardown

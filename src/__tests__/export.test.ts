@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as i18n from '../i18n.js';
-import { computeCanvasDimensions, exportChart, serializeStandaloneSvg } from '../export.js';
+import {
+  computeCanvasDimensions,
+  exportChart,
+  renderSvgToCanvas,
+  serializeStandaloneSvg,
+} from '../export.js';
 
 describe('computeCanvasDimensions', () => {
   it('scales uniformly when within 4096px bounds', () => {
@@ -111,5 +116,72 @@ describe('exportChart', () => {
     await expect(exportChart('jpeg' as never, svg, [400, 300], 'en')).rejects.toThrow(
       'Unsupported export format: jpeg',
     );
+  });
+
+  it('rejects non-positive or non-finite export scale values', async () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const badScale of [0, -2, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => computeCanvasDimensions([400, 300], badScale)).toThrow(
+        'Export scale must be a positive finite number',
+      );
+      await expect(exportChart('png', svg, [400, 300], 'en', { scale: badScale })).rejects.toThrow(
+        'Export scale must be a positive finite number',
+      );
+      await expect(exportChart('pdf', svg, [400, 300], 'en', { scale: badScale })).rejects.toThrow(
+        'Export scale must be a positive finite number',
+      );
+    }
+  });
+
+  it('throws descriptive errors when 2D canvas context is unavailable or SVG image fails to load', async () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation(((tag: string) => {
+      if (tag === 'canvas') {
+        return { width: 0, height: 0, getContext: () => null } as unknown as HTMLCanvasElement;
+      }
+      return origCreateElement(tag);
+    }) as typeof document.createElement);
+
+    await expect(renderSvgToCanvas(svg, [400, 300], 2)).rejects.toThrow(
+      'Could not obtain 2D canvas context',
+    );
+    vi.restoreAllMocks();
+
+    vi.spyOn(document, 'createElement').mockImplementation(((tag: string) => {
+      if (tag === 'canvas') {
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({ fillStyle: '', fillRect: vi.fn(), drawImage: vi.fn() }),
+        } as unknown as HTMLCanvasElement;
+      }
+      return origCreateElement(tag);
+    }) as typeof document.createElement);
+    vi.stubGlobal('URL', {
+      createObjectURL: vi.fn(() => 'blob:mock-svg'),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null;
+        onerror: ((ev?: unknown) => void) | null = null;
+        set src(_value: string) {
+          queueMicrotask(() => this.onerror?.({ type: 'error' }));
+        }
+      },
+    );
+
+    await expect(renderSvgToCanvas(svg, [400, 300], 2)).rejects.toBeInstanceOf(Error);
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('handles case-insensitive Polish locale in print-html lang attribute', async () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const plRes = await exportChart('print-html', svg, [400, 300], 'PL-PL');
+    expect(plRes.data).toContain('<html lang="pl">');
+    expect(plRes.data).toContain('<title>Ozdobne drzewo</title>');
   });
 });

@@ -7,10 +7,16 @@ import type {
   OaksPluginContext,
   SettingsValues,
   SimpleData,
+  SimpleDate,
+  SimpleDateParts,
+  SimpleEvent,
+  SimpleFamily,
   SimpleIndividual,
+  SimpleName,
 } from '@oaksjs/plugin';
 import { mergeSimpleData } from '@oaksjs/plugin/helpers';
 import { createModelGraph, type ModelGraph } from 'topola/model';
+import { clampDescendantGenerations } from './i18n.js';
 import { simpleDataToTopolaModel } from './topola-adapter.js';
 
 export interface QueryParams {
@@ -37,6 +43,100 @@ export interface DataStore {
   ): Promise<{ graphChanged: boolean; resolvedRootId: string | null }>;
 }
 
+function stringArraysEqual(
+  a: readonly string[] | undefined,
+  b: readonly string[] | undefined,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function datePartsEqual(a: SimpleDateParts | undefined, b: SimpleDateParts | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.year === b.year && a.month === b.month && a.day === b.day;
+}
+
+function datesEqual(a: SimpleDate | undefined, b: SimpleDate | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.year === b.year &&
+    a.month === b.month &&
+    a.day === b.day &&
+    a.qualifier === b.qualifier &&
+    a.raw === b.raw &&
+    datePartsEqual(a.end, b.end)
+  );
+}
+
+function eventsEqual(a: SimpleEvent | undefined, b: SimpleEvent | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.type === b.type &&
+    a.place === b.place &&
+    a.description === b.description &&
+    datesEqual(a.date, b.date)
+  );
+}
+
+function namesEqual(a: SimpleName, b: SimpleName): boolean {
+  return (
+    a.full === b.full &&
+    a.given === b.given &&
+    a.surname === b.surname &&
+    a.prefix === b.prefix &&
+    a.suffix === b.suffix
+  );
+}
+
+function alternateNamesEqual(
+  a: readonly SimpleName[] | undefined,
+  b: readonly SimpleName[] | undefined,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (!namesEqual(a[i]!, b[i]!)) return false;
+  }
+  return true;
+}
+
+function individualsEqual(a: SimpleIndividual, b: SimpleIndividual): boolean {
+  if (a === b) return true;
+  return (
+    a.id === b.id &&
+    a.sex === b.sex &&
+    a.primaryMediaId === b.primaryMediaId &&
+    namesEqual(a.name, b.name) &&
+    alternateNamesEqual(a.alternateNames, b.alternateNames) &&
+    stringArraysEqual(a.famc, b.famc) &&
+    stringArraysEqual(a.fams, b.fams) &&
+    stringArraysEqual(a.mediaIds, b.mediaIds) &&
+    stringArraysEqual(a.occupations, b.occupations) &&
+    stringArraysEqual(a.titles, b.titles) &&
+    stringArraysEqual(a.notes, b.notes) &&
+    eventsEqual(a.birth, b.birth) &&
+    eventsEqual(a.death, b.death)
+  );
+}
+
+function familiesEqual(a: SimpleFamily, b: SimpleFamily): boolean {
+  if (a === b) return true;
+  return (
+    a.id === b.id &&
+    a.husb === b.husb &&
+    a.wife === b.wife &&
+    stringArraysEqual(a.children, b.children) &&
+    eventsEqual(a.marriage, b.marriage)
+  );
+}
+
 /** Returns `true` when `next` contains any new or modified individuals or families compared to `prev`. */
 function hasSimpleDataChanged(prev: SimpleData, next: SimpleData): boolean {
   if (
@@ -49,7 +149,7 @@ function hasSimpleDataChanged(prev: SimpleData, next: SimpleData): boolean {
   const prevIndis = new Map(prev.individuals.map((i) => [i.id, i]));
   for (const ind of next.individuals) {
     const prevInd = prevIndis.get(ind.id);
-    if (!prevInd || JSON.stringify(prevInd) !== JSON.stringify(ind)) {
+    if (!prevInd || !individualsEqual(prevInd, ind)) {
       return true;
     }
   }
@@ -57,7 +157,7 @@ function hasSimpleDataChanged(prev: SimpleData, next: SimpleData): boolean {
   const prevFams = new Map(prev.families.map((f) => [f.id, f]));
   for (const fam of next.families) {
     const prevFam = prevFams.get(fam.id);
-    if (!prevFam || JSON.stringify(prevFam) !== JSON.stringify(fam)) {
+    if (!prevFam || !familiesEqual(prevFam, fam)) {
       return true;
     }
   }
@@ -90,19 +190,26 @@ export function createDataStore(): DataStore {
     ctx: OaksPluginContext<'simple'>,
     { rootPersonId, settings, locale = 'en', signal }: QueryParams,
   ): Promise<{ graphChanged: boolean; resolvedRootId: string | null }> {
-    const descGens = Number(settings.descendantGenerations ?? 4);
+    const descGens = clampDescendantGenerations(settings.descendantGenerations);
 
     let dataChanged = false;
     // On eager sources (GEDCOM / GEDZIP / URL), fetch once so re-rooting animates smoothly in place
     if (ctx.init.sourceInfo.isEager && loadedFullEagerDataset && currentGraph) {
       dataChanged = false;
-    } else if (ctx.init.sourceInfo.isEager || !rootPersonId) {
+    } else if (ctx.init.sourceInfo.isEager) {
       const all = await ctx.getAll({ signal });
       setCurrentData(all.data);
-      if (ctx.init.sourceInfo.isEager) {
-        loadedFullEagerDataset = true;
-      }
+      loadedFullEagerDataset = true;
       dataChanged = true;
+    } else if (!rootPersonId) {
+      // Never call getAll() on lazy/remote sources when no root person is selected
+      dataChanged =
+        currentData.individuals.length > 0 ||
+        currentData.families.length > 0 ||
+        currentGraph !== null;
+      setCurrentData({ individuals: [], families: [] });
+      currentGraph = null;
+      return { graphChanged: dataChanged, resolvedRootId: null };
     } else {
       const r = await ctx.getDescendants(
         { personId: rootPersonId, generations: descGens },
