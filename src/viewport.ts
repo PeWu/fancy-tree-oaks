@@ -5,7 +5,7 @@
  */
 
 import type { ThemeMode } from '@oaksjs/plugin';
-import { createSvgViewport } from '@oaksjs/plugin/helpers';
+import { createSvgViewport, type NoticeBannerShowOptions } from '@oaksjs/plugin/helpers';
 import { ANIMATION_FADE_MS, ANIMATION_MOVE_MS } from 'topola/core';
 import { tr } from './i18n.js';
 
@@ -36,18 +36,18 @@ export interface ChartViewport {
   /** Hides the empty-state overlay when a chart is rendered. */
   clearEmpty(): void;
   /** Shows or hides a dismissible top-left status notice banner. */
-  setNotice(message: string | null, dismissLabel?: string): void;
+  setNotice(message: string | null, dismissLabel?: string, options?: NoticeBannerShowOptions): void;
+  /** Resets the user-dismissed state of the notice banner so new errors display. */
+  resetNoticeDismissed(): void;
   /** Updates the bottom-right zoom/fit toolbar labels and bottom-left selection pill. */
   renderChrome(state: SelectionPillState): void;
   /** Cleans up observers, global listeners, and `#app` children on plugin teardown. */
   destroy(): void;
 }
 
-const FANCY_EXTRA_CSS = `#fancy-tree-chart .person-region.oaks-selected > circle,
-#fancy-tree-chart .person-region.oaks-selected > path {
-  stroke: var(--oaks-accent) !important;
-  stroke-width: 6px !important;
-  filter: drop-shadow(0 0 4px var(--oaks-accent));
+const FANCY_EXTRA_CSS = `#fancy-tree-chart .person-region.oaks-selected > .selection-ring {
+  stroke: var(--oaks-accent);
+  stroke-width: 4px;
 }
 #fancy-tree-chart .person-region:focus-visible {
   outline: 2px solid var(--oaks-accent);
@@ -73,7 +73,8 @@ export function createViewport(): ChartViewport {
     withNoticeBanner: true,
     fitMode: 'contain',
     animationTransition: `transform ${ANIMATION_MOVE_MS}ms ease-in-out ${ANIMATION_FADE_MS}ms`,
-    dragIgnoreSelector: 'button,.person-region',
+    dragIgnoreSelector: 'button,.expander',
+    dragThresholdPx: 3,
   });
 
   return {
@@ -86,7 +87,9 @@ export function createViewport(): ChartViewport {
     fitToViewport: (options) => svgViewport.fitToViewport(options),
     renderEmpty: (locale, message) => svgViewport.showEmpty(message ?? tr(locale).empty),
     clearEmpty: () => svgViewport.hideEmpty(),
-    setNotice: (message, dismissLabel) => svgViewport.setNotice(message, dismissLabel),
+    setNotice: (message, dismissLabel, options) =>
+      svgViewport.setNotice(message, dismissLabel, options),
+    resetNoticeDismissed: () => svgViewport.resetNoticeDismissed(),
     renderChrome: ({ locale, selectedName, showResetRoot, onResetRoot }) => {
       const s = tr(locale);
       svgViewport.setAriaLabel(s.chartAriaLabel);

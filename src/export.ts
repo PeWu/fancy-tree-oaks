@@ -5,11 +5,11 @@
 import type { ExportFormat, ExportOptions, ExportResult } from '@oaksjs/plugin';
 import { escapeHtml, inlineSvgBlobImages } from '@oaksjs/plugin/helpers';
 import { jsPDF } from 'jspdf';
+import { toStandaloneSvg } from 'topola/core';
 import { tr } from './i18n.js';
 
 const MIN_EXPORT_SIDE = 100;
 const MAX_CANVAS_SIDE = 4096;
-const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
 /** Validates that an export scale factor is a positive finite number. */
 function assertValidScale(scale: number): void {
@@ -43,17 +43,16 @@ export async function serializeStandaloneSvg(
   chartSize: [number, number],
 ): Promise<string> {
   if (!svgEl) return '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
-  const clone = await inlineSvgBlobImages(svgEl);
-  clone.style.transform = '';
-  clone.style.transition = '';
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('xmlns:xlink', XLINK_NS);
+  const inlined = await inlineSvgBlobImages(svgEl);
   const [w, h] = chartSize;
   const width = Math.max(MIN_EXPORT_SIDE, Math.ceil(w));
   const height = Math.max(MIN_EXPORT_SIDE, Math.ceil(h));
-  clone.setAttribute('width', String(width));
-  clone.setAttribute('height', String(height));
-  clone.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  const clone = toStandaloneSvg(inlined, {
+    stripExpanders: true,
+    stripSelection: true,
+    width,
+    height,
+  });
   return new XMLSerializer().serializeToString(clone);
 }
 

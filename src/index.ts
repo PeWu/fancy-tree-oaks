@@ -12,11 +12,12 @@ import type {
   OaksPluginCallbacks,
   OaksPluginContext,
   SettingsValues,
-  SimpleIndividual,
+  ThemeMode,
 } from '@oaksjs/plugin';
 import {
   autoMountPlugin,
   createRenderController,
+  formatPersonDisplayName,
   isCancelledError,
   mergeSettings,
 } from '@oaksjs/plugin/helpers';
@@ -30,6 +31,10 @@ import {
 } from 'topola/core';
 import type { ModelGraph } from 'topola/model';
 import {
+  DARK_CIRCLE_THEME,
+  DARK_FANCY_THEME,
+  DARK_GENERATION_PALETTE,
+  DARK_SEX_PALETTE,
   createCircleNodePlugin,
   createFancyConfig,
   generationScheme,
@@ -41,6 +46,8 @@ import { exportChart } from './export.js';
 import { buildSettingsSchema, clampDescendantGenerations, DEFAULT_SETTINGS, tr } from './i18n.js';
 import { createViewport } from './viewport.js';
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 /** Creates an isolated set of OAKS v1 plugin lifecycle callbacks for Fancy Tree. */
 export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> {
   const viewport = createViewport();
@@ -49,6 +56,7 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
 
   let ctxRef: OaksPluginContext<'simple'> | null = null;
   let locale = 'en';
+  let theme: ThemeMode = 'light';
   /** Root person currently rendered in the chart (only updated once data is loaded). */
   let renderedRootId: string | null = null;
   /** Root person currently being fetched asynchronously, or `null` when idle. */
@@ -67,21 +75,13 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
   /** Signals `onLayout` whether to recenter/fit the camera after the next Topola layout pass. */
   let shouldResetPositionOnLayout = true;
 
-  /** Returns the full display name for a person, falling back to given+surname or localized `N.N.`. */
-  function formatFullName(person: SimpleIndividual | undefined): string {
-    if (!person) return tr(locale).unknownPerson;
-    const full = person.name.full?.trim();
-    if (full) return full;
-    const parts = [person.name.given?.trim(), person.name.surname?.trim()].filter(Boolean);
-    return parts.join(' ') || tr(locale).unknownPerson;
-  }
-
   /** Shows a localized in-pane notice over the last valid chart, or an empty-state error if none exists. */
   function showLoadError() {
     hasLoadError = true;
+    viewport.resetNoticeDismissed();
     const s = tr(locale);
     if (chartInstance) {
-      viewport.setNotice(s.loadError, s.dismiss);
+      viewport.setNotice(s.loadError, s.dismiss, { tone: 'error' });
     } else {
       viewport.renderEmpty(locale, s.loadError);
     }
@@ -98,13 +98,14 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
 
   /** Updates the floating toolbar and bottom-left selection pill. */
   function syncToolbar() {
-    const showResetRoot = Boolean(
-      selectedPersonId &&
-      selectedPersonId !== renderedRootId &&
-      dataStore.hasPerson(selectedPersonId),
-    );
+    const activeRootId = pendingRootId ?? renderedRootId;
+    const showResetRoot = Boolean(selectedPersonId && selectedPersonId !== activeRootId);
     const selectedIndi = dataStore.getPerson(selectedPersonId);
-    const selectedName = selectedIndi ? formatFullName(selectedIndi) : null;
+    const selectedName = selectedIndi
+      ? formatPersonDisplayName(selectedIndi, tr(locale).unknownPerson)
+      : selectedPersonId
+        ? tr(locale).selectedPerson
+        : null;
     viewport.renderChrome({
       locale,
       selectedName,
@@ -116,31 +117,51 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
   }
 
   /** Builds the active color and selection `StyleScheme` array for Topola. */
-  function buildSchemes(graph: ModelGraph): StyleScheme[] {
+  function buildSchemes(
+    graph: ModelGraph,
+    activeTheme: ThemeMode = theme,
+    includeSelection = true,
+  ): StyleScheme[] {
     const colorSchemeName = String(settings.colorScheme ?? 'generation');
+    const isDark = activeTheme === 'dark';
+
+    const colorSchemes: StyleScheme[] =
+      colorSchemeName === 'sex'
+        ? [sexScheme(graph, isDark ? DARK_SEX_PALETTE : undefined)]
+        : colorSchemeName === 'none'
+          ? []
+          : [generationScheme(isDark ? DARK_GENERATION_PALETTE : undefined)];
+
+    if (!includeSelection) {
+      return colorSchemes;
+    }
+
     const selectionScheme: StyleScheme = {
       id: 'oaks-selection',
       classifyPerson: ({ personId }) =>
         personId === selectedPersonId ? 'oaks-selected' : undefined,
     };
 
-    return [
-      ...(colorSchemeName === 'sex'
-        ? [sexScheme(graph)]
-        : colorSchemeName === 'none'
-          ? []
-          : [generationScheme()]),
-      selectionScheme,
-    ];
+    return [...colorSchemes, selectionScheme];
   }
 
-  /** Builds a Topola Fancy Tree `ChartConfig` from the active settings, color scheme, and callbacks. */
-  function buildChartConfig(graph: ModelGraph): ChartConfig<FancyTheme> {
+  /** Builds a Topola Fancy Tree `ChartConfig` from the active settings, color scheme, theme, and callbacks. */
+  function buildChartConfig(
+    graph: ModelGraph,
+    options?: {
+      themeOverride?: ThemeMode;
+      interactive?: boolean;
+      onLayoutOverride?: (layout: LayoutResult, info: { animated: boolean }) => void;
+    },
+  ): ChartConfig<FancyTheme> {
+    const activeTheme = options?.themeOverride ?? theme;
+    const interactive = options?.interactive ?? true;
     const descGens = clampDescendantGenerations(settings.descendantGenerations);
-    const schemes = buildSchemes(graph);
+    const schemes = buildSchemes(graph, activeTheme, interactive);
 
     const nodePlugin = createCircleNodePlugin<FancyTheme>({
       model: graph,
+      unnamedLabel: tr(locale).unknownPerson,
       label: (person) => {
         const first = person?.firstName?.trim() ?? '';
         if (first) return first.split(/\s+/)[0] ?? first;
@@ -150,12 +171,15 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       },
     });
 
-    /** Handles person card clicks: single click selects; double-click or Enter re-roots the tree on that descendant. */
+    /** Handles person card clicks: single click selects; double-click or Enter re-roots or recenters the tree. */
     const onPersonClick = (info: ClickInfo) => {
-      const isActivate = info.event.detail >= 2 || info.event.detail === 0;
+      const isActivate = info.trigger
+        ? info.trigger === 'dblclick' || info.trigger === 'keyboard'
+        : info.event.detail >= 2 || info.event.detail === 0;
+      const currentRootId = pendingRootId ?? renderedRootId;
       selectedPersonId = info.id;
       ctxRef?.selectPerson(info.id);
-      if (isActivate && info.id !== (pendingRootId ?? renderedRootId)) {
+      if (isActivate && info.id !== currentRootId) {
         const targetRootId = info.id;
         const targetBaseGen = info.generation;
         if (ctxRef?.init.sourceInfo.isEager && chartInstance) {
@@ -165,6 +189,7 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
           clearLoadError();
           ctxRef.setRootPerson(targetRootId);
           renderController.cancel();
+          viewport.resetZoomFlag();
           shouldResetPositionOnLayout = true;
           chartInstance.update({ startIndi: renderedRootId, baseGeneration }, { animate: true });
         } else if (ctxRef) {
@@ -201,6 +226,15 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
               }
             });
         }
+      } else if (isActivate && info.id === currentRootId) {
+        if (chartInstance && renderedRootId) {
+          const activeGraph = dataStore.getGraph();
+          if (activeGraph) {
+            chartInstance.patchConfig({ schemes: buildSchemes(activeGraph) });
+          }
+        }
+        viewport.resetZoomFlag();
+        viewport.fitToViewport({ animate: true });
       } else if (chartInstance && renderedRootId) {
         const activeGraph = dataStore.getGraph();
         if (activeGraph) {
@@ -224,17 +258,23 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       }
     };
 
+    const chartTheme: Partial<FancyTheme> | undefined =
+      activeTheme === 'dark' ? { ...DARK_FANCY_THEME, ...DARK_CIRCLE_THEME } : undefined;
+
     return createFancyConfig({
       model: graph,
       nodePlugin,
       schemes,
-      animate: true,
+      ...(chartTheme ? { theme: chartTheme } : {}),
+      maxNodes: 20_000,
+      animate: interactive,
       expanders: false,
-      keyboard: true,
+      keyboard: interactive,
       maxDescendantGenerations: descGens,
-      personLabel: ({ personId }) => formatFullName(dataStore.getPerson(personId)),
-      onPersonClick,
-      onLayout,
+      personLabel: ({ personId }) =>
+        formatPersonDisplayName(dataStore.getPerson(personId), tr(locale).unknownPerson),
+      ...(interactive ? { onPersonClick } : {}),
+      onLayout: options?.onLayoutOverride ?? onLayout,
     });
   }
 
@@ -287,11 +327,46 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
     syncToolbar();
   }
 
+  /** Renders a light-paper SVG off-screen when exporting from dark mode so printed/exported charts stay legible. */
+  async function exportWithPaperTheme(
+    format: ExportFormat,
+    options?: Parameters<NonNullable<OaksPluginCallbacks<'simple'>['onExport']>>[1],
+  ) {
+    const graph = dataStore.getGraph();
+    if (theme === 'dark' && chartInstance && renderedRootId && graph) {
+      const exportSvg = document.createElementNS(SVG_NS, 'svg');
+      let exportSize: [number, number] = viewport.getChartSize();
+      const lightConfig = buildChartConfig(graph, {
+        themeOverride: 'light',
+        interactive: false,
+        onLayoutOverride: (layout) => {
+          exportSize = layout.size;
+        },
+      });
+      const exportChartInstance = createChart({
+        svg: exportSvg,
+        config: lightConfig,
+        scopeId: 'fancy-tree-oaks-export',
+      });
+      try {
+        exportChartInstance.update(
+          { startIndi: renderedRootId, baseGeneration },
+          { animate: false },
+        );
+        return await exportChart(format, exportSvg, exportSize, locale, options);
+      } finally {
+        exportChartInstance.dispose();
+      }
+    }
+    return exportChart(format, viewport.getSvg(), viewport.getChartSize(), locale, options);
+  }
+
   return {
     /** Initializes plugin state from the host shell, loads initial data, and renders the first chart. */
     async onInit(init: InitPayload, ctx) {
       ctxRef = ctx;
       locale = init.locale;
+      theme = init.theme;
       renderedRootId = null;
       pendingRootId = init.rootPersonId;
       selectedPersonId = init.selectedPersonId;
@@ -301,6 +376,7 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       settings = mergeSettings(DEFAULT_SETTINGS, init.settings);
       viewport.setTheme(init.theme);
       viewport.ensureMounted();
+      viewport.resetNoticeDismissed();
       try {
         const completed = await renderController.run(async (token) => {
           const { resolvedRootId } = await dataStore.fetchData(ctx, {
@@ -369,6 +445,9 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
     },
     /** Syncs local selection state, card highlight, and the selection pill when the host shell selects a person. */
     onSelectedPersonChange(personId) {
+      if (personId === selectedPersonId) {
+        return;
+      }
       selectedPersonId = personId;
       if (chartInstance && renderedRootId && dataStore.hasPerson(renderedRootId)) {
         const graph = dataStore.getGraph();
@@ -378,9 +457,13 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       }
       syncToolbar();
     },
-    /** Applies light/dark theme tokens when the host shell switches themes. */
-    onThemeChange(theme) {
-      viewport.setTheme(theme);
+    /** Applies light/dark theme tokens and refreshes Topola dark presets when the host shell switches themes. */
+    onThemeChange(nextTheme) {
+      theme = nextTheme;
+      viewport.setTheme(nextTheme);
+      if (chartInstance && renderedRootId) {
+        drawChart({ animate: false, rebuildConfig: true, resetPosition: false });
+      }
     },
     /** Applies updated chart settings, fetches any newly required generations, and re-renders. */
     async onSettingsChange(nextSettings, ctx) {
@@ -427,12 +510,12 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       drawChart({ animate: false, rebuildConfig: true, resetPosition: false });
       if (hasLoadError && chartInstance) {
         const s = tr(locale);
-        viewport.setNotice(s.loadError, s.dismiss);
+        viewport.setNotice(s.loadError, s.dismiss, { tone: 'error' });
       }
     },
     /** Exports the current chart view as standalone SVG, PNG, PDF, or printable HTML. */
     async onExport(format, options) {
-      return exportChart(format, viewport.getSvg(), viewport.getChartSize(), locale, options);
+      return exportWithPaperTheme(format, options);
     },
     onDestroy() {
       renderController.cancel();
@@ -441,6 +524,8 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       nodeGenerations = new Map();
       renderedRootId = null;
       pendingRootId = null;
+      selectedPersonId = null;
+      hasLoadError = false;
       viewport.destroy();
       ctxRef = null;
     },

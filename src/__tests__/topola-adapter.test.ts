@@ -183,7 +183,10 @@ describe('simpleDataToTopolaModel', () => {
         makePerson({
           id: 'I1',
           name: { full: 'Anna Nowak', given: 'Anna', surname: 'Nowak' },
-          alternateNames: [{ full: 'Anna Kowalska', given: 'Anna', surname: 'Kowalska' }],
+          alternateNames: [
+            { full: 'Anna', surname: '   ' },
+            { full: 'Anna Kowalska', given: 'Anna', surname: '  Kowalska  ' },
+          ],
           birth: { date: { year: 1950 }, place: 'Warsaw' },
           death: {},
           mediaIds: ['M1'],

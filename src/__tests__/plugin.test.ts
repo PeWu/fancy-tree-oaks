@@ -147,6 +147,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
       await host.init({ rootPersonId: 'I1', locale: 'en', theme: 'light' });
 
       await host.setLocale('pl-PL');
+      await host.flush();
       expect(host.settingsSchemas.length).toBe(1);
       expect(host.settingsSchemas[0]?.sections[0]?.title).toBe('Opcje ozdobnego drzewa');
       expect(document.getElementById('fancy-tree-chart')?.getAttribute('aria-label')).toBe(
@@ -350,6 +351,38 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
       const selected = document.querySelectorAll('#fancy-tree-chart .person-region.oaks-selected');
       expect(selected.length).toBe(1);
       expect(selected[0]?.getAttribute('aria-label')).toBe('Kowalski');
+    } finally {
+      plugin.destroy();
+      host.close();
+    }
+  });
+
+  it('applies dark theme presets, exports with light-paper theme, and shows localized off-graph selection pill', async () => {
+    const host = createMockPluginHost({
+      defaultData: SAMPLE_DATA,
+      sourceInfo: { isEager: false },
+    });
+    const plugin = createPlugin(createFancyTreePluginCallbacks(), { port: host.port });
+
+    try {
+      await host.waitForBooted();
+      await host.init({ rootPersonId: 'I1', selectedPersonId: 'I1', locale: 'en', theme: 'dark' });
+
+      const svg = document.getElementById('fancy-tree-chart');
+      expect(svg?.innerHTML).toContain('#0f172a');
+
+      // Off-graph selection shows localized fallback pill instead of hiding it or showing raw ID
+      await host.setSelectedPerson('I_OFF_GRAPH');
+      const pill = document.querySelector('.oaks-selection-pill') as HTMLElement | null;
+      expect(pill?.hidden).toBe(false);
+      expect(pill?.textContent).toContain('Selected person');
+      expect(pill?.textContent).not.toContain('I_OFF_GRAPH');
+
+      // Dark-mode SVG export renders with light-paper sky/circle colors
+      const svgRes = await host.exportChart('svg');
+      expect(svgRes.mimeType).toBe('image/svg+xml');
+      expect(String(svgRes.data)).toContain('#ccffff');
+      expect(String(svgRes.data)).not.toContain('oaks-selected');
     } finally {
       plugin.destroy();
       host.close();

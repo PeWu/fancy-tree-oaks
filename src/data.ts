@@ -133,7 +133,8 @@ function familiesEqual(a: SimpleFamily, b: SimpleFamily): boolean {
     a.husb === b.husb &&
     a.wife === b.wife &&
     stringArraysEqual(a.children, b.children) &&
-    eventsEqual(a.marriage, b.marriage)
+    eventsEqual(a.marriage, b.marriage) &&
+    eventsEqual(a.divorce, b.divorce)
   );
 }
 

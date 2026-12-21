@@ -104,18 +104,19 @@ export function simpleDataToTopolaModel(data: SimpleData, locale = 'en'): ModelD
   const indis: PersonRecord[] = data.individuals.map((ind: SimpleIndividual) => {
     const famc = ind.famc.find((fid) => familyIds.has(fid));
     const fams = ind.fams.filter((fid) => familyIds.has(fid));
-    const maiden = ind.alternateNames?.find((n) => n.surname && n.surname !== ind.name.surname);
-
     const given = ind.name.given?.trim();
     const surname = ind.name.surname?.trim();
     const full = ind.name.full?.trim();
     const firstName = given || (surname ? undefined : full || unknownLabel);
+    const maidenSurname = ind.alternateNames
+      ?.map((n) => n.surname?.trim())
+      .find((s): s is string => Boolean(s) && s !== surname);
 
     const rec: PersonRecord = {
       id: ind.id,
       ...(firstName ? { firstName } : {}),
       ...(surname ? { lastName: surname } : {}),
-      ...(maiden?.surname ? { maidenName: maiden.surname } : {}),
+      ...(maidenSurname ? { maidenName: maidenSurname } : {}),
       ...(famc ? { famc } : {}),
       fams,
       ...(ind.sex !== 'U' ? { sex: ind.sex } : {}),

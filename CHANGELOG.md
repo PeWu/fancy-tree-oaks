@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.13] - 2026-12-21
+
+- Add nocturnal dark-mode styling for sky, grass, foliage, branches, and person circles while keeping SVG, PNG, PDF, and print exports crisp on light paper
+- Fix couple-circle selection ring styling, eliminate duplicate re-layouts on selection clicks, and allow smooth pan-dragging starting directly on person circles
+- Re-enable auto-refit after double-click re-rooting, recenter when activating the current root person, cap rendered nodes at 20,000, and show localized selection pills for off-graph people
+
 ## [0.1.12] - 2026-12-20
 
 - Upgrade to `topola@^4.2.0`, `@oaksjs/plugin@^0.1.6`, and `@oaksjs/devtools@^0.3.2`, using `patchConfig({ schemes })` for zero-relayout selection highlights, `personLabel` for full-name SVG accessibility, and `autoMountPlugin`
