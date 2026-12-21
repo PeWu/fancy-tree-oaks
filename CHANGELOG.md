@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.14] - 2026-12-21
+
+- Upgrade to `@oaksjs/plugin` 0.1.8 to restore node click and double-click interactions in real browsers
+
 ## [0.1.13] - 2026-12-21
 
 - Add nocturnal dark-mode styling for sky, grass, foliage, branches, and person circles while keeping SVG, PNG, PDF, and print exports crisp on light paper
