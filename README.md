@@ -8,7 +8,7 @@ Decorative botanical-style descendant family tree plugin for [OAKS v1](https://g
 
 Load this plugin in any OAKS v1 shell using its versioned manifest URL:
 
-- **Latest manifest:** https://pewu.github.io/fancy-tree-oaks/v0.1.14/manifest.json
+- **Latest manifest:** https://pewu.github.io/fancy-tree-oaks/v0.1.15/manifest.json
 
 ## Features
 

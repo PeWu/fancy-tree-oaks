@@ -59,8 +59,11 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
   let theme: ThemeMode = 'light';
   /** Root person currently rendered in the chart (only updated once data is loaded). */
   let renderedRootId: string | null = null;
-  /** Root person currently being fetched asynchronously, or `null` when idle. */
-  let pendingRootId: string | null = null;
+  // Keep navigation intent after failures while the last successful chart remains visible.
+  let requestedRootId: string | null = null;
+  let loading = false;
+  let requestedSettings: SettingsValues = { ...DEFAULT_SETTINGS };
+  let layoutLimited = false;
   let selectedPersonId: string | null = null;
   let settings: SettingsValues = { ...DEFAULT_SETTINGS };
 
@@ -98,7 +101,7 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
 
   /** Updates the floating toolbar and bottom-left selection pill. */
   function syncToolbar() {
-    const activeRootId = pendingRootId ?? renderedRootId;
+    const activeRootId = requestedRootId;
     const showResetRoot = Boolean(selectedPersonId && selectedPersonId !== activeRootId);
     const selectedIndi = dataStore.getPerson(selectedPersonId);
     const selectedName = selectedIndi
@@ -176,55 +179,13 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       const isActivate = info.trigger
         ? info.trigger === 'dblclick' || info.trigger === 'keyboard'
         : info.event.detail >= 2 || info.event.detail === 0;
-      const currentRootId = pendingRootId ?? renderedRootId;
+      const currentRootId = requestedRootId;
       selectedPersonId = info.id;
       ctxRef?.selectPerson(info.id);
-      if (isActivate && info.id !== currentRootId) {
-        const targetRootId = info.id;
-        const targetBaseGen = info.generation;
-        if (ctxRef?.init.sourceInfo.isEager && chartInstance) {
-          renderedRootId = targetRootId;
-          pendingRootId = null;
-          baseGeneration = targetBaseGen;
-          clearLoadError();
-          ctxRef.setRootPerson(targetRootId);
-          renderController.cancel();
-          viewport.resetZoomFlag();
-          shouldResetPositionOnLayout = true;
-          chartInstance.update({ startIndi: renderedRootId, baseGeneration }, { animate: true });
-        } else if (ctxRef) {
-          const activeCtx = ctxRef;
-          pendingRootId = targetRootId;
-          activeCtx.setRootPerson(targetRootId);
-          void renderController
-            .run(async (token) => {
-              const { graphChanged, resolvedRootId } = await dataStore.fetchData(activeCtx, {
-                rootPersonId: targetRootId,
-                settings,
-                locale,
-                signal: token.signal,
-              });
-              if (!token.isCurrent()) return false;
-              renderedRootId = resolvedRootId;
-              pendingRootId = null;
-              baseGeneration = targetBaseGen;
-              clearLoadError();
-              drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
-              return true;
-            })
-            .then((completed) => {
-              if (!completed && pendingRootId === targetRootId) {
-                pendingRootId = null;
-              }
-            })
-            .catch((err) => {
-              if (pendingRootId === targetRootId) {
-                pendingRootId = null;
-              }
-              if (!isCancelledError(err)) {
-                showLoadError();
-              }
-            });
+      if (isActivate && (info.id !== currentRootId || hasLoadError)) {
+        if (ctxRef) {
+          void loadChart(ctxRef, info.id, 'navigate', info.generation);
+          ctxRef.setRootPerson(info.id);
         }
       } else if (isActivate && info.id === currentRootId) {
         if (chartInstance && renderedRootId) {
@@ -251,6 +212,9 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
         if (node.indiId) nodeGenerations.set(node.indiId, node.generation);
         if (node.spouseId) nodeGenerations.set(node.spouseId, node.generation);
       }
+      updateNotice(
+        layout.problems?.some((problem) => problem.code === 'NODE_LIMIT_REACHED') ?? false,
+      );
       viewport.setChartSize(layout.size);
       if (shouldResetPositionOnLayout) {
         shouldResetPositionOnLayout = false;
@@ -298,6 +262,7 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       chartInstance?.dispose();
       chartInstance = null;
       nodeGenerations = new Map();
+      updateNotice(false);
       viewport.renderEmpty(locale);
       syncToolbar();
       return;
@@ -327,38 +292,109 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
     syncToolbar();
   }
 
-  /** Renders a light-paper SVG off-screen when exporting from dark mode so printed/exported charts stay legible. */
+  /** Always render committed state off-screen, never an intermediate animation frame. */
   async function exportWithPaperTheme(
     format: ExportFormat,
     options?: Parameters<NonNullable<OaksPluginCallbacks<'simple'>['onExport']>>[1],
   ) {
     const graph = dataStore.getGraph();
-    if (theme === 'dark' && chartInstance && renderedRootId && graph) {
-      const exportSvg = document.createElementNS(SVG_NS, 'svg');
-      let exportSize: [number, number] = viewport.getChartSize();
-      const lightConfig = buildChartConfig(graph, {
-        themeOverride: 'light',
-        interactive: false,
-        onLayoutOverride: (layout) => {
-          exportSize = layout.size;
-        },
-      });
-      const exportChartInstance = createChart({
-        svg: exportSvg,
-        config: lightConfig,
-        scopeId: 'fancy-tree-oaks-export',
-      });
-      try {
-        exportChartInstance.update(
-          { startIndi: renderedRootId, baseGeneration },
-          { animate: false },
-        );
-        return await exportChart(format, exportSvg, exportSize, locale, options);
-      } finally {
-        exportChartInstance.dispose();
+    if (!chartInstance || !renderedRootId || !graph) throw new Error(tr(locale).notReady);
+    const exportLocale = locale;
+    let limited = false;
+    const exportSvg = document.createElementNS(SVG_NS, 'svg');
+    let exportSize: [number, number] = viewport.getChartSize();
+    const lightConfig = buildChartConfig(graph, {
+      themeOverride: 'light',
+      interactive: false,
+      onLayoutOverride: (layout) => {
+        exportSize = layout.size;
+        limited =
+          layout.problems?.some((problem) => problem.code === 'NODE_LIMIT_REACHED') ?? false;
+      },
+    });
+    const exportChartInstance = createChart({
+      svg: exportSvg,
+      config: lightConfig,
+      scopeId: 'fancy-tree-oaks-export',
+    });
+    try {
+      const result = exportChartInstance.update(
+        { startIndi: renderedRootId, baseGeneration },
+        { animate: false },
+      );
+      await result.finished;
+      if (limited) {
+        const warning = document.createElementNS(SVG_NS, 'text');
+        warning.setAttribute('x', '8');
+        warning.setAttribute('y', String(exportSize[1] + 20));
+        warning.setAttribute('font-size', '14');
+        warning.setAttribute('fill', '#713f12');
+        warning.textContent = tr(exportLocale).chartLimit;
+        exportSvg.append(warning);
+        exportSize = [Math.max(800, exportSize[0]), exportSize[1] + 32];
       }
+      return await exportChart(format, exportSvg, exportSize, exportLocale, options);
+    } finally {
+      exportChartInstance.dispose();
     }
-    return exportChart(format, viewport.getSvg(), viewport.getChartSize(), locale, options);
+  }
+
+  function updateNotice(limited: boolean) {
+    if (hasLoadError) return;
+    if (limited !== layoutLimited) viewport.resetNoticeDismissed();
+    layoutLimited = limited;
+    const s = tr(locale);
+    const message = [limited && s.chartLimit, !dataStore.isComplete() && s.partialNotice]
+      .filter(Boolean)
+      .join(' ');
+    viewport.setNotice(message || null, s.dismiss, { tone: limited ? 'warn' : 'info' });
+  }
+
+  // Topola maps both activation keys to one keyboard click. Route Space through
+  // its single-click path instead, without changing Enter or expander behavior.
+  function selectOnSpace(event: KeyboardEvent) {
+    if (event.key !== ' ' || !(event.target instanceof Element)) return;
+    const person = event.target.closest('.person-region');
+    if (!person) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) person.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  }
+
+  async function loadChart(
+    ctx: OaksPluginContext<'simple'>,
+    rootPersonId: string | null,
+    reason: 'init' | 'navigate' | 'settings',
+    generation = rootPersonId ? (nodeGenerations.get(rootPersonId) ?? 0) : 0,
+  ) {
+    const token = renderController.begin();
+    requestedRootId = rootPersonId;
+    loading = true;
+    const queryLocale = locale;
+    try {
+      if (!chartInstance) viewport.renderEmpty(locale, tr(locale).loading);
+      syncToolbar();
+      const { graphChanged, resolvedRootId } = await dataStore.fetchData(ctx, {
+        rootPersonId,
+        settings: requestedSettings,
+        locale,
+        signal: token.signal,
+      });
+      if (!token.isCurrent()) return;
+      if (queryLocale !== locale) dataStore.rebuildGraph(locale);
+      const rebuildConfig =
+        graphChanged || settings !== requestedSettings || queryLocale !== locale;
+      settings = requestedSettings;
+      renderedRootId = requestedRootId = resolvedRootId;
+      baseGeneration = generation;
+      if (hasLoadError) viewport.resetNoticeDismissed();
+      clearLoadError();
+      drawChart({ animate: reason !== 'init', rebuildConfig, resetPosition: true });
+    } catch (err) {
+      if (token.isCurrent() && !isCancelledError(err)) showLoadError();
+    } finally {
+      if (token.isCurrent()) loading = false;
+    }
   }
 
   return {
@@ -368,41 +404,17 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       locale = init.locale;
       theme = init.theme;
       renderedRootId = null;
-      pendingRootId = init.rootPersonId;
+      layoutLimited = false;
       selectedPersonId = init.selectedPersonId;
       baseGeneration = 0;
       nodeGenerations = new Map();
       hasLoadError = false;
-      settings = mergeSettings(DEFAULT_SETTINGS, init.settings);
+      requestedSettings = mergeSettings(DEFAULT_SETTINGS, init.settings);
       viewport.setTheme(init.theme);
       viewport.ensureMounted();
       viewport.resetNoticeDismissed();
-      try {
-        const completed = await renderController.run(async (token) => {
-          const { resolvedRootId } = await dataStore.fetchData(ctx, {
-            rootPersonId: init.rootPersonId,
-            settings,
-            locale,
-            signal: token.signal,
-          });
-          if (!token.isCurrent()) return false;
-          renderedRootId = resolvedRootId;
-          pendingRootId = null;
-          clearLoadError();
-          drawChart({ animate: false, rebuildConfig: true, resetPosition: true });
-          return true;
-        });
-        if (!completed && pendingRootId === init.rootPersonId) {
-          pendingRootId = null;
-        }
-      } catch (err) {
-        if (pendingRootId === init.rootPersonId) {
-          pendingRootId = null;
-        }
-        if (!isCancelledError(err)) {
-          showLoadError();
-        }
-      }
+      viewport.getSvg()?.addEventListener('keydown', selectOnSpace, true);
+      void loadChart(ctx, init.rootPersonId, 'init');
       return {
         settingsSchema: buildSettingsSchema(locale),
         supportedExports: ['svg', 'png', 'pdf', 'print-html'] satisfies ExportFormat[],
@@ -410,38 +422,8 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
     },
     /** Re-roots the chart when the host shell changes the root person externally. */
     async onRootPersonChange(personId, ctx) {
-      // Skip echo notifications when re-rooting was already initiated locally via `onPersonClick`
-      if (personId === pendingRootId) return;
-      if (personId === renderedRootId && pendingRootId === null && chartInstance) return;
-      const targetBaseGen = personId ? (nodeGenerations.get(personId) ?? 0) : 0;
-      pendingRootId = personId;
-      try {
-        const completed = await renderController.run(async (token) => {
-          const { graphChanged, resolvedRootId } = await dataStore.fetchData(ctx, {
-            rootPersonId: personId,
-            settings,
-            locale,
-            signal: token.signal,
-          });
-          if (!token.isCurrent()) return false;
-          renderedRootId = resolvedRootId;
-          pendingRootId = null;
-          baseGeneration = targetBaseGen;
-          clearLoadError();
-          drawChart({ animate: true, rebuildConfig: graphChanged, resetPosition: true });
-          return true;
-        });
-        if (!completed && pendingRootId === personId) {
-          pendingRootId = null;
-        }
-      } catch (err) {
-        if (pendingRootId === personId) {
-          pendingRootId = null;
-        }
-        if (!isCancelledError(err)) {
-          showLoadError();
-        }
-      }
+      if (personId === requestedRootId && (loading || (!hasLoadError && chartInstance))) return;
+      void loadChart(ctx, personId, 'navigate');
     },
     /** Syncs local selection state, card highlight, and the selection pill when the host shell selects a person. */
     onSelectedPersonChange(personId) {
@@ -467,40 +449,18 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
     },
     /** Applies updated chart settings, fetches any newly required generations, and re-renders. */
     async onSettingsChange(nextSettings, ctx) {
-      settings = mergeSettings(DEFAULT_SETTINGS, nextSettings);
-      const targetRootId = pendingRootId ?? renderedRootId;
-      pendingRootId = targetRootId;
-      try {
-        const completed = await renderController.run(async (token) => {
-          const { resolvedRootId } = await dataStore.fetchData(ctx, {
-            rootPersonId: targetRootId,
-            settings,
-            locale,
-            signal: token.signal,
-          });
-          if (!token.isCurrent()) return false;
-          renderedRootId = resolvedRootId;
-          pendingRootId = null;
-          clearLoadError();
-          drawChart({ animate: true, rebuildConfig: true, resetPosition: true });
-          return true;
-        });
-        if (!completed && pendingRootId === targetRootId) {
-          pendingRootId = null;
-        }
-      } catch (err) {
-        if (pendingRootId === targetRootId) {
-          pendingRootId = null;
-        }
-        if (!isCancelledError(err)) {
-          showLoadError();
-        }
-      }
+      requestedSettings = mergeSettings(DEFAULT_SETTINGS, nextSettings);
+      void loadChart(ctx, requestedRootId, 'settings');
     },
     /** Updates the active locale, pushes a localized settings schema to the shell, and redraws labels. */
     onLocaleChange(nextLocale, ctx) {
       locale = nextLocale;
       ctx.setSettingsSchema(buildSettingsSchema(locale));
+      if (loading && !chartInstance) {
+        viewport.renderEmpty(locale, tr(locale).loading);
+        syncToolbar();
+        return;
+      }
       dataStore.rebuildGraph(locale);
       if (hasLoadError && !chartInstance) {
         viewport.renderEmpty(locale, tr(locale).loadError);
@@ -523,9 +483,11 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       chartInstance = null;
       nodeGenerations = new Map();
       renderedRootId = null;
-      pendingRootId = null;
+      requestedRootId = null;
+      loading = false;
       selectedPersonId = null;
       hasLoadError = false;
+      viewport.getSvg()?.removeEventListener('keydown', selectOnSpace, true);
       viewport.destroy();
       ctxRef = null;
     },

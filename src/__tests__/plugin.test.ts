@@ -5,7 +5,7 @@ import {
   type SimpleData,
   type SimpleIndividual,
 } from '@oaksjs/plugin';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFancyTreePluginCallbacks } from '../index.js';
 
 function makeIndi(
@@ -34,11 +34,19 @@ const SAMPLE_DATA: SimpleData = {
 
 describe('Fancy Tree plugin protocol & lifecycle', () => {
   beforeEach(() => {
+    // jsdom lacks SVGTransformList. D3 reads this when an animation starts.
+    Object.defineProperty(SVGElement.prototype, 'transform', {
+      configurable: true,
+      value: { baseVal: { consolidate: () => null } },
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     document.body.innerHTML = '<div id="app"></div>';
     document.documentElement.removeAttribute('data-theme');
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(SVGElement.prototype, 'transform');
     document.body.innerHTML = '';
   });
 
@@ -57,6 +65,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
         locale: 'en',
         theme: 'light',
       });
+      await host.flush();
 
       expect(ready.supportedExports).toEqual(['svg', 'png', 'pdf', 'print-html']);
       expect(ready.settingsSchema.sections[0]?.title).toBe('Fancy Tree options');
@@ -83,6 +92,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
     try {
       await host.waitForBooted();
       await host.init({ rootPersonId: 'I1', selectedPersonId: 'I1' });
+      await host.flush();
 
       await host.setSelectedPerson('I2');
       const pill = document.querySelector('.oaks-selection-pill') as HTMLElement | null;
@@ -120,6 +130,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
         rootPersonId: 'I1',
         settings: { descendantGenerations: 7, colorScheme: 'sex' },
       });
+      await host.flush();
 
       const initialQuery = host.queries.find((q) => q.method === 'getDescendants');
       expect((initialQuery?.params as { generations: number }).generations).toBe(7);
@@ -145,6 +156,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
     try {
       await host.waitForBooted();
       await host.init({ rootPersonId: 'I1', locale: 'en', theme: 'light' });
+      await host.flush();
 
       await host.setLocale('pl-PL');
       await host.flush();
@@ -183,6 +195,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
     try {
       await host.waitForBooted();
       await host.init({ rootPersonId: 'I1' });
+      await host.flush();
       await host.setRootPerson('I2');
       expect(host.fatalErrors).toEqual([]);
     } finally {
@@ -201,6 +214,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
     try {
       await host.waitForBooted();
       await host.init({ rootPersonId: 'I1' });
+      await host.flush();
 
       const svgRes = await host.exportChart('svg');
       expect(svgRes.mimeType).toBe('image/svg+xml');
@@ -225,6 +239,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
     try {
       await host.waitForBooted();
       await host.init({ rootPersonId: null, selectedPersonId: null });
+      await host.flush();
 
       const emptyEl = document.querySelector('.oaks-empty') as HTMLElement | null;
       expect(emptyEl).not.toBeNull();
@@ -252,6 +267,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
     try {
       await host.waitForBooted();
       const ready = await host.init({ rootPersonId: 'I1', locale: 'en' });
+      await host.flush();
       expect(ready.supportedExports).toEqual(['svg', 'png', 'pdf', 'print-html']);
       expect(host.fatalErrors).toEqual([]);
 
@@ -284,6 +300,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
     try {
       await host.waitForBooted();
       await host.init({ rootPersonId: 'I1', selectedPersonId: 'I1', locale: 'en' });
+      await host.flush();
 
       const svg = document.getElementById('fancy-tree-chart');
       expect(svg?.querySelectorAll('.person-region').length).toBeGreaterThan(0);
@@ -301,10 +318,14 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
       await host.setLocale('PL');
       expect(notice?.textContent).toContain('Nie udało się wczytać danych drzewa.');
 
-      // Subsequent successful onSettingsChange clears the notice
+      // A successful retry restores the partial-source notice, not the old root.
       failNext = false;
       await host.setSettings({ colorScheme: 'sex', descendantGenerations: 3 });
-      expect(notice?.hidden).toBe(true);
+      expect(notice?.textContent).toContain('Wczytano tylko część');
+      expect(host.queries.at(-1)?.params).toMatchObject({ personId: 'I2' });
+      expect(
+        document.querySelector('.person-region.is-root[aria-label]')?.getAttribute('aria-label'),
+      ).toContain('Bob');
       expect(host.fatalErrors).toEqual([]);
     } finally {
       plugin.destroy();
@@ -336,6 +357,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
     try {
       await host.waitForBooted();
       await host.init({ rootPersonId: 'I1', selectedPersonId: 'I1', locale: 'en' });
+      await host.flush();
 
       const regions = Array.from(document.querySelectorAll('#fancy-tree-chart .person-region'));
       const ariaLabels = regions.map((r) => r.getAttribute('aria-label'));
@@ -367,6 +389,7 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
     try {
       await host.waitForBooted();
       await host.init({ rootPersonId: 'I1', selectedPersonId: 'I1', locale: 'en', theme: 'dark' });
+      await host.flush();
 
       const svg = document.getElementById('fancy-tree-chart');
       expect(svg?.innerHTML).toContain('#0f172a');
@@ -383,6 +406,99 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
       expect(svgRes.mimeType).toBe('image/svg+xml');
       expect(String(svgRes.data)).toContain('#ccffff');
       expect(String(svgRes.data)).not.toContain('oaks-selected');
+    } finally {
+      plugin.destroy();
+      host.close();
+    }
+  });
+
+  it('returns ready before a delayed query, blocks empty export, and supersedes the first root', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const host = createMockPluginHost({
+      sourceInfo: { isEager: false },
+      defaultData: SAMPLE_DATA,
+      onGetDescendants: async ({ personId }) => {
+        if (personId === 'I1') await gate;
+        return { format: 'simple', data: SAMPLE_DATA, complete: true };
+      },
+    });
+    const plugin = createPlugin(createFancyTreePluginCallbacks(), { port: host.port });
+    try {
+      await host.init({ rootPersonId: 'I1' });
+      expect(document.querySelector('.oaks-empty')?.textContent).toContain('Loading');
+      await expect(host.exportChart('svg')).rejects.toThrow('No chart');
+      await host.setLocale('pl');
+      expect(document.querySelector('.oaks-empty')?.textContent).toContain('Wczytywanie');
+      await host.setRootPerson('I2');
+      release();
+      await host.flush();
+      expect(host.cancelledRequestIds.length).toBeGreaterThan(0);
+      expect((await host.exportChart('svg')).mimeType).toBe('image/svg+xml');
+      await host.setRootPerson(null);
+      expect(document.querySelector('.person-region')).toBeNull();
+      expect(document.querySelector('.oaks-empty')?.textContent).toContain('Brak osób');
+      await host.setRootPerson('I1');
+      await vi.waitFor(() =>
+        expect(document.querySelector('.person-region.is-root[aria-label]')).not.toBeNull(),
+      );
+      expect(
+        host.queries.filter((q) => q.method === 'getDescendants').map((q) => q.params),
+      ).toMatchObject(['I1', 'I2', 'I1'].map((personId) => ({ personId })));
+      expect(host.queries.some((q) => q.method === 'getAll')).toBe(false);
+      expect(host.fatalErrors).toEqual([]);
+    } finally {
+      release();
+      plugin.destroy();
+      host.close();
+    }
+  });
+  it('selects with Space and roots with Enter; exports the final person set during a transition', async () => {
+    const host = createMockPluginHost({ defaultData: SAMPLE_DATA });
+    const plugin = createPlugin(createFancyTreePluginCallbacks(), { port: host.port });
+    try {
+      await host.init({ rootPersonId: 'I1' });
+      await host.flush();
+      const person = document.querySelector('.person-region:not(.is-root)')!;
+      person.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      await host.flush();
+      expect(host.selectedPeople).toEqual(['I2']);
+      expect(host.rootRequests).toEqual([]);
+      person.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await host.flush();
+      expect(host.rootRequests).toEqual(['I2']);
+      const exported = await host.exportChart('svg');
+      expect(exported.data).toContain('Bob');
+      expect(exported.data).not.toContain('Alice');
+    } finally {
+      plugin.destroy();
+      host.close();
+    }
+  });
+  it('refreshes scoped truncation independently of unchanged records', async () => {
+    let truncated = true;
+    const host = createMockPluginHost({
+      sourceInfo: { isEager: false },
+      onGetDescendants: async () => ({
+        format: 'simple',
+        data: SAMPLE_DATA,
+        complete: false,
+        scope: { truncated },
+      }),
+    });
+    const plugin = createPlugin(createFancyTreePluginCallbacks(), { port: host.port });
+    try {
+      await host.init({ rootPersonId: 'I1' });
+      await host.flush();
+      const notice = document.querySelector<HTMLElement>('.oaks-notice')!;
+      expect(notice.textContent).toContain('Only part');
+      await host.setLocale('pl');
+      expect(notice.textContent).toContain('Wczytano tylko część');
+      truncated = false;
+      await host.setSettings({});
+      expect(notice.hidden).toBe(true);
     } finally {
       plugin.destroy();
       host.close();

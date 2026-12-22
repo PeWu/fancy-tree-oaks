@@ -14,7 +14,7 @@ import type {
   SimpleIndividual,
   SimpleName,
 } from '@oaksjs/plugin';
-import { mergeSimpleData } from '@oaksjs/plugin/helpers';
+import { isPartialSubgraph, mergeSimpleData } from '@oaksjs/plugin/helpers';
 import { createModelGraph, type ModelGraph } from 'topola/model';
 import { clampDescendantGenerations } from './i18n.js';
 import { simpleDataToTopolaModel } from './topola-adapter.js';
@@ -27,6 +27,7 @@ export interface QueryParams {
 }
 
 export interface DataStore {
+  isComplete(): boolean;
   getData(): SimpleData;
   getGraph(): ModelGraph | null;
   hasPerson(id: string | null): boolean;
@@ -171,6 +172,7 @@ export function createDataStore(): DataStore {
   let currentData: SimpleData = { individuals: [], families: [] };
   let peopleById = new Map<string, SimpleIndividual>();
   let currentGraph: ModelGraph | null = null;
+  let datasetComplete = true;
   let loadedFullEagerDataset = false;
 
   function setCurrentData(next: SimpleData) {
@@ -199,6 +201,8 @@ export function createDataStore(): DataStore {
       dataChanged = false;
     } else if (ctx.init.sourceInfo.isEager) {
       const all = await ctx.getAll({ signal });
+      signal?.throwIfAborted();
+      datasetComplete = !isPartialSubgraph(all, ctx.init.sourceInfo);
       setCurrentData(all.data);
       loadedFullEagerDataset = true;
       dataChanged = true;
@@ -210,12 +214,15 @@ export function createDataStore(): DataStore {
         currentGraph !== null;
       setCurrentData({ individuals: [], families: [] });
       currentGraph = null;
+      datasetComplete = true;
       return { graphChanged: dataChanged, resolvedRootId: null };
     } else {
       const r = await ctx.getDescendants(
         { personId: rootPersonId, generations: descGens },
         { signal },
       );
+      signal?.throwIfAborted();
+      datasetComplete = !isPartialSubgraph(r, ctx.init.sourceInfo);
       // Merge into cumulative data so previously rendered nodes glide into their new positions
       const merged = mergeSimpleData(currentData, r.data);
       dataChanged = hasSimpleDataChanged(currentData, merged) || !currentGraph;
@@ -232,6 +239,7 @@ export function createDataStore(): DataStore {
   }
 
   return {
+    isComplete: () => datasetComplete,
     getData: () => currentData,
     getGraph: () => currentGraph,
     hasPerson: (id) => Boolean(id && peopleById.has(id)),

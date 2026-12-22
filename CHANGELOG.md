@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.15] - 2026-12-22
+
+- Upgrade to topola 4.3.1, @oaksjs/plugin 0.1.9, and @oaksjs/devtools 0.3.4.
+- Retry requested root after failed lookup, decouple init readiness from data fetches, track source truncation independently, clear lazy charts on null root, surface layout-limit warnings, and standardize Space/Enter keys.
+
 ## [0.1.14] - 2026-12-21
 
 - Upgrade to `@oaksjs/plugin` 0.1.8 to restore node click and double-click interactions in real browsers
