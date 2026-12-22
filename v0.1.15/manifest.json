@@ -1,0 +1,160 @@
+{
+  "id": "fancy-tree-oaks",
+  "title": "Fancy Tree",
+  "description": "Decorative botanical-style descendant family tree powered by Topola with smooth navigation and SVG, PNG, PDF, and print exports.",
+  "locales": {
+    "pl": {
+      "title": "Ozdobne drzewo",
+      "description": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na Topoli z płynną nawigacją, eksportem do SVG, PNG i PDF oraz obsługą drukowania.",
+      "readme": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na **Topoli**. Zaprojektowane z myślą o plakatach rodzinnych do druku, pamiątkach rodowych i wizualnym opowiadaniu historii rodziny.\n\n### Najważniejsze funkcje\n\n- **Botaniczny układ potomków:** Organiczne, rozgałęzione drzewo potomków z okręgami kolorowanymi według pokoleń, płci lub w wersji monochromatycznej.\n- **Interaktywna nawigacja:** Kliknij osobę lub naciśnij spację, aby ją zaznaczyć. Kliknij dwukrotnie, naciśnij Enter lub użyj paska wyboru, aby ustawić ją jako osobę główną.\n- **Eksport i druk:** Obsługa formatów **SVG**, **PNG**, **PDF** oraz bezpośredniego drukowania.\n- **Offline i prywatnie:** Działa w 100% offline w prywatnej piaskownicy przeglądarki."
+    }
+  },
+  "author": "Przemek Wiech",
+  "homepageUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "protocolVersion": "1",
+  "networkAccess": [],
+  "supportedFormats": [
+    "simple"
+  ],
+  "capabilities": {
+    "queries": [
+      "getDescendants",
+      "getAll"
+    ],
+    "requiresCompleteDataset": false
+  },
+  "version": "0.1.15",
+  "license": "Apache-2.0",
+  "repositoryUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "readme": "Decorative botanical-style descendant family tree powered by **Topola**. Designed for printable family posters, lineage keepsakes, and visual storytelling.\n\n### Highlights\n\n- **Botanical descendant layout:** Organic branching descendant tree with color-coded circles by generation, sex, or monochrome.\n- **Interactive navigation:** Click a person or press Space to select them. Double-click, press Enter, or use the selection bar to make them the root.\n- **Export & print:** Supports **SVG**, **PNG**, **PDF**, and direct printing.\n- **Offline & private:** Runs 100% offline inside a private browser sandbox.",
+  "changelog": [
+    {
+      "version": "0.1.15",
+      "date": "2026-12-22",
+      "changes": [
+        "Upgrade to topola 4.3.1, @oaksjs/plugin 0.1.9, and @oaksjs/devtools 0.3.4.",
+        "Retry requested root after failed lookup, decouple init readiness from data fetches, track source truncation independently, clear lazy charts on null root, surface layout-limit warnings, and standardize Space/Enter keys."
+      ]
+    },
+    {
+      "version": "0.1.14",
+      "date": "2026-12-21",
+      "changes": [
+        "Upgrade to `@oaksjs/plugin` 0.1.8 to restore node click and double-click interactions in real browsers"
+      ]
+    },
+    {
+      "version": "0.1.13",
+      "date": "2026-12-21",
+      "changes": [
+        "Add nocturnal dark-mode styling for sky, grass, foliage, branches, and person circles while keeping SVG, PNG, PDF, and print exports crisp on light paper",
+        "Fix couple-circle selection ring styling, eliminate duplicate re-layouts on selection clicks, and allow smooth pan-dragging starting directly on person circles",
+        "Re-enable auto-refit after double-click re-rooting, recenter when activating the current root person, cap rendered nodes at 20,000, and show localized selection pills for off-graph people"
+      ]
+    },
+    {
+      "version": "0.1.12",
+      "date": "2026-12-20",
+      "changes": [
+        "Upgrade to `topola@^4.2.0`, `@oaksjs/plugin@^0.1.6`, and `@oaksjs/devtools@^0.3.2`, using `patchConfig({ schemes })` for zero-relayout selection highlights, `personLabel` for full-name SVG accessibility, and `autoMountPlugin`",
+        "Recover from non-cancelled query errors with a localized in-pane notice or empty state while preserving the last valid chart, and separate `renderedRootId` from `pendingRootId` to prevent root desync on failed/cancelled lazy fetches",
+        "Avoid `getAll()` on lazy sources when `rootPersonId` is null, replace `JSON.stringify` diffing with structural field comparison, validate export scale and canvas context, clamp `descendantGenerations` to `[1, 8]`, and keep `baseGeneration` consistent across re-root paths"
+      ]
+    },
+    {
+      "version": "0.1.11",
+      "date": "2026-12-20",
+      "changes": [
+        "Adopt `@oaksjs/plugin@^0.1.5` (`createSvgViewport`, `inlineSvgBlobImages`, `mergeSettings`) for CSP-safe exports, `role=\"region\"` accessibility, focus-visible outlines, `pointercancel`, and clean `#app` teardown",
+        "Forward export options (`options?.scale ?? 2`), align small-chart export base dimensions, validate unsupported export formats, and fix blank circles for surname-only individuals",
+        "Add O(1) person lookup and `rebuildGraph(locale)` in `data.ts`, add Polish `PLUGIN_README.pl.md`, and add Vitest protocol lifecycle tests using `@oaksjs/devtools/test-harness`"
+      ]
+    },
+    {
+      "version": "0.1.10",
+      "date": "2026-12-20",
+      "changes": [
+        "Fix selection highlight on single-person and couple circle nodes and enable Topola keyboard navigation",
+        "Adopt `@oaksjs/plugin@^0.1.4` theme, chrome, and `createRenderController()` helpers with full `onDestroy()` chart disposal",
+        "Fix >4096px PNG/PDF export aspect ratio, add `N.N.` fallback, remove unused portrait fetcher, and add Vitest test suite"
+      ]
+    },
+    {
+      "version": "0.1.9",
+      "date": "2026-12-20",
+      "changes": [
+        "Require double-click (or Enter / bottom-left pill) to re-root so single clicks always select only"
+      ]
+    },
+    {
+      "version": "0.1.8",
+      "date": "2026-12-19",
+      "changes": [
+        "Support light and dark themes via `onThemeChange` and `--oaks-*` CSS tokens.",
+        "Highlight the selected person card on `onSelectedPersonChange` and add a bottom-left selection & re-root pill.",
+        "Standardize the bottom-right zoom/fit toolbar, viewport-centered button zoom, ResizeObserver auto-fit, and centered empty state."
+      ]
+    },
+    {
+      "version": "0.1.7",
+      "date": "2026-12-17",
+      "changes": [
+        "Polish English and Polish UI copy, docs, and manifest"
+      ]
+    },
+    {
+      "version": "0.1.6",
+      "date": "2026-12-16",
+      "changes": [
+        "Update Polish re-root button label to \"Pokaż drzewo dla tej osoby\""
+      ]
+    },
+    {
+      "version": "0.1.5",
+      "date": "2026-12-16",
+      "changes": [
+        "Add Polish title and description to the plugin manifest"
+      ]
+    },
+    {
+      "version": "0.1.4",
+      "date": "2026-12-14",
+      "changes": [
+        "Update PDF export library (jsPDF) to 4.2.0"
+      ]
+    },
+    {
+      "version": "0.1.3",
+      "date": "2026-12-14",
+      "changes": [
+        "Remove the redundant remote-source partial-dataset notice banner (generations are already controlled explicitly)"
+      ]
+    },
+    {
+      "version": "0.1.2",
+      "date": "2026-12-13",
+      "changes": [
+        "Fit the entire tree to the viewport on initial display (zooming in or out so the full chart fits the screen)"
+      ]
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-12-13",
+      "changes": [
+        "Load portrait thumbnails asynchronously in the background after initial chart render so switching visualizations is not blocked on portrait fetches"
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-10",
+      "changes": [
+        "Initial standalone OAKS v1 release powered by Topola 4.0",
+        "Organic branching descendant layout with color-by-generation, color-by-sex, and monochrome schemes",
+        "Includes visible-neighborhood portrait loading, EN/PL localization, and SVG/PNG/PDF/print exports"
+      ]
+    }
+  ],
+  "releaseDate": "2026-12-22",
+  "bundleUrl": "https://pewu.github.io/fancy-tree-oaks/v0.1.15/plugin.js",
+  "sha256": "454c230b22e84dd37aa6ad660b9efa177ce4a7f6b0d92696dddebfa6dee15cf5"
+}
