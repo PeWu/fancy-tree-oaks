@@ -46,8 +46,16 @@ export interface ChartViewport {
 }
 
 const FANCY_EXTRA_CSS = `#fancy-tree-chart .person-region.oaks-selected > .selection-ring {
-  stroke: var(--oaks-accent);
+  stroke: var(--oaks-selection, #0f172a);
   stroke-width: 4px;
+  filter: var(--oaks-selection-shadow, drop-shadow(0 0 4px rgba(15, 23, 42, 0.48)));
+}
+[data-theme="dark"] #fancy-tree-chart .person-region.oaks-selected > .selection-ring {
+  stroke: var(--oaks-selection, #f8fafc);
+  filter: var(--oaks-selection-shadow, drop-shadow(0 0 5px rgba(248, 250, 252, 0.55)));
+}
+#fancy-tree-chart .person-region:focus:not(:focus-visible) {
+  outline: none;
 }
 #fancy-tree-chart .person-region:focus-visible {
   outline: 2px solid var(--oaks-accent);
