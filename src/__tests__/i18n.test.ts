@@ -5,6 +5,7 @@ import {
   clampDescendantGenerations,
   DEFAULT_SETTINGS,
   I18N,
+  normalizeTreeStyle,
   tr,
 } from '../i18n.js';
 
@@ -42,11 +43,20 @@ describe('i18n and manifest parity', () => {
     expect(I18N.pl.unknownPerson).toBe('N.N.');
   });
 
+  it('normalizes treeStyle to classic or botanical with fallback classic', () => {
+    expect(normalizeTreeStyle('botanical')).toBe('botanical');
+    expect(normalizeTreeStyle('classic')).toBe('classic');
+    expect(normalizeTreeStyle(undefined)).toBe('classic');
+    expect(normalizeTreeStyle('unknown')).toBe('classic');
+  });
+
   it('keeps buildSettingsSchema defaults aligned with DEFAULT_SETTINGS', () => {
     const schema = buildSettingsSchema('en');
     const fields = schema.sections.flatMap((s) => s.fields);
     const byKey = new Map(fields.map((f) => [f.key, f]));
 
+    expect(fields[0]?.key).toBe('treeStyle');
+    expect(byKey.get('treeStyle')?.default).toBe(DEFAULT_SETTINGS.treeStyle);
     expect(byKey.get('descendantGenerations')?.default).toBe(
       DEFAULT_SETTINGS.descendantGenerations,
     );

@@ -8,11 +8,11 @@ Decorative botanical-style descendant family tree plugin for [OAKS v1](https://g
 
 Load this plugin in any OAKS v1 shell using its versioned manifest URL:
 
-- **Latest manifest:** https://pewu.github.io/fancy-tree-oaks/v0.1.16/manifest.json
+- **Latest manifest:** https://pewu.github.io/fancy-tree-oaks/v0.1.17/manifest.json
 
 ## Features
 
-- **Organic descendant layout:** Decorative branching family tree for printable posters and keepsakes
+- **Two decorative styles:** Switch between Classic illustrated circles and engraved Botanical medallions for printable posters and keepsakes
 - **Color schemes & depth:** Color by generation, by sex, or monochrome; configurable descendant depth (1–8 generations)
 - **Interactive navigation:** Click once to select, double-click or press Enter to smoothly re-root the chart on any descendant, plus keyboard navigation
 - **Exports:** Standalone SVG, PNG, PDF, and print HTML

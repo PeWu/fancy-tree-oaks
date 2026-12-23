@@ -504,4 +504,50 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
       host.close();
     }
   });
+
+  it('switches between classic and botanical tree styles, supports dark mode, selection, and paper SVG export', async () => {
+    const host = createMockPluginHost({
+      defaultData: SAMPLE_DATA,
+      sourceInfo: { isEager: true },
+    });
+    const plugin = createPlugin(createFancyTreePluginCallbacks(), { port: host.port });
+    try {
+      await host.waitForBooted();
+      await host.init({
+        rootPersonId: 'I1',
+        selectedPersonId: 'I1',
+        locale: 'en',
+        theme: 'light',
+        settings: { treeStyle: 'botanical' },
+      });
+      await host.flush();
+
+      const svg = document.getElementById('fancy-tree-chart')!;
+      expect(svg.querySelector('.botanical-trunk')).not.toBeNull();
+      expect(svg.querySelector('.person-region')).not.toBeNull();
+
+      // Selection highlight & dark theme on Botanical preset
+      await host.setSelectedPerson('I2');
+      await host.setTheme('dark');
+      await host.flush();
+      expect(svg.querySelector('.person-region.oaks-selected > .selection-ring')).not.toBeNull();
+      expect(svg.textContent).toContain('#141413');
+
+      // Export renders Botanical tree in light paper theme
+      const exported = await host.exportChart('svg');
+      expect(exported.mimeType).toBe('image/svg+xml');
+      expect(String(exported.data)).toContain('botanical-trunk');
+      expect(String(exported.data)).not.toContain('#141413');
+
+      // Switching back to classic replaces the botanical layers cleanly
+      await host.setSettings({ treeStyle: 'classic' });
+      await host.flush();
+      expect(svg.querySelector('.botanical-trunk')).toBeNull();
+      expect(svg.querySelector('.person-region')).not.toBeNull();
+      expect(host.fatalErrors).toEqual([]);
+    } finally {
+      plugin.destroy();
+      host.close();
+    }
+  });
 });

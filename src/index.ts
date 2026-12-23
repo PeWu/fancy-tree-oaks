@@ -31,19 +31,29 @@ import {
 } from 'topola/core';
 import type { ModelGraph } from 'topola/model';
 import {
+  DARK_BOTANICAL_THEME,
   DARK_CIRCLE_THEME,
   DARK_FANCY_THEME,
   DARK_GENERATION_PALETTE,
   DARK_SEX_PALETTE,
+  createBotanicalConfig,
   createCircleNodePlugin,
   createFancyConfig,
   generationScheme,
   sexScheme,
+  type BotanicalTheme,
   type FancyTheme,
 } from 'topola/presets';
 import { createDataStore } from './data.js';
 import { exportChart } from './export.js';
-import { buildSettingsSchema, clampDescendantGenerations, DEFAULT_SETTINGS, tr } from './i18n.js';
+import {
+  buildSettingsSchema,
+  clampDescendantGenerations,
+  DEFAULT_SETTINGS,
+  normalizeTreeStyle,
+  tr,
+  type TreeStyle,
+} from './i18n.js';
 import { createViewport } from './viewport.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -74,7 +84,8 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
   /** Tracks whether a recoverable query error is currently displayed. */
   let hasLoadError = false;
 
-  let chartInstance: Chart<FancyTheme> | null = null;
+  let chartInstance: Chart<FancyTheme> | Chart<BotanicalTheme> | null = null;
+  let renderedTreeStyle: TreeStyle | null = null;
   /** Signals `onLayout` whether to recenter/fit the camera after the next Topola layout pass. */
   let shouldResetPositionOnLayout = true;
 
@@ -148,14 +159,64 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
     return [...colorSchemes, selectionScheme];
   }
 
-  /** Builds a Topola Fancy Tree `ChartConfig` from the active settings, color scheme, theme, and callbacks. */
-  function buildChartConfig(
+  interface ChartConfigBuildOptions {
+    themeOverride?: ThemeMode;
+    interactive?: boolean;
+    onLayoutOverride?: (layout: LayoutResult, info: { animated: boolean }) => void;
+  }
+
+  /** Handles person card clicks: single click selects; double-click or Enter re-roots or recenters the tree. */
+  function handlePersonClick(info: ClickInfo) {
+    const isActivate = info.trigger
+      ? info.trigger === 'dblclick' || info.trigger === 'keyboard'
+      : info.event.detail >= 2 || info.event.detail === 0;
+    const currentRootId = requestedRootId;
+    selectedPersonId = info.id;
+    ctxRef?.selectPerson(info.id);
+    if (isActivate && (info.id !== currentRootId || hasLoadError)) {
+      if (ctxRef) {
+        void loadChart(ctxRef, info.id, 'navigate', info.generation);
+        ctxRef.setRootPerson(info.id);
+      }
+    } else if (isActivate && info.id === currentRootId) {
+      if (chartInstance && renderedRootId) {
+        const activeGraph = dataStore.getGraph();
+        if (activeGraph) {
+          chartInstance.patchConfig({ schemes: buildSchemes(activeGraph) });
+        }
+      }
+      viewport.resetZoomFlag();
+      viewport.fitToViewport({ animate: true });
+    } else if (chartInstance && renderedRootId) {
+      const activeGraph = dataStore.getGraph();
+      if (activeGraph) {
+        chartInstance.patchConfig({ schemes: buildSchemes(activeGraph) });
+      }
+    }
+    syncToolbar();
+  }
+
+  /** Records the latest laid-out chart dimensions and fits the whole tree to the viewport when requested. */
+  function handleLayout(layout: LayoutResult, info: { animated: boolean }) {
+    nodeGenerations = new Map();
+    for (const node of layout.nodes) {
+      if (node.indiId) nodeGenerations.set(node.indiId, node.generation);
+      if (node.spouseId) nodeGenerations.set(node.spouseId, node.generation);
+    }
+    updateNotice(
+      layout.problems?.some((problem) => problem.code === 'NODE_LIMIT_REACHED') ?? false,
+    );
+    viewport.setChartSize(layout.size);
+    if (shouldResetPositionOnLayout) {
+      shouldResetPositionOnLayout = false;
+      viewport.fitToViewport({ animate: info.animated });
+    }
+  }
+
+  /** Builds a Topola classic Fancy Tree `ChartConfig` from active settings, theme, and callbacks. */
+  function buildClassicChartConfig(
     graph: ModelGraph,
-    options?: {
-      themeOverride?: ThemeMode;
-      interactive?: boolean;
-      onLayoutOverride?: (layout: LayoutResult, info: { animated: boolean }) => void;
-    },
+    options?: ChartConfigBuildOptions,
   ): ChartConfig<FancyTheme> {
     const activeTheme = options?.themeOverride ?? theme;
     const interactive = options?.interactive ?? true;
@@ -174,54 +235,6 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       },
     });
 
-    /** Handles person card clicks: single click selects; double-click or Enter re-roots or recenters the tree. */
-    const onPersonClick = (info: ClickInfo) => {
-      const isActivate = info.trigger
-        ? info.trigger === 'dblclick' || info.trigger === 'keyboard'
-        : info.event.detail >= 2 || info.event.detail === 0;
-      const currentRootId = requestedRootId;
-      selectedPersonId = info.id;
-      ctxRef?.selectPerson(info.id);
-      if (isActivate && (info.id !== currentRootId || hasLoadError)) {
-        if (ctxRef) {
-          void loadChart(ctxRef, info.id, 'navigate', info.generation);
-          ctxRef.setRootPerson(info.id);
-        }
-      } else if (isActivate && info.id === currentRootId) {
-        if (chartInstance && renderedRootId) {
-          const activeGraph = dataStore.getGraph();
-          if (activeGraph) {
-            chartInstance.patchConfig({ schemes: buildSchemes(activeGraph) });
-          }
-        }
-        viewport.resetZoomFlag();
-        viewport.fitToViewport({ animate: true });
-      } else if (chartInstance && renderedRootId) {
-        const activeGraph = dataStore.getGraph();
-        if (activeGraph) {
-          chartInstance.patchConfig({ schemes: buildSchemes(activeGraph) });
-        }
-      }
-      syncToolbar();
-    };
-
-    /** Records the latest laid-out chart dimensions and fits the whole tree to the viewport when requested. */
-    const onLayout = (layout: LayoutResult, info: { animated: boolean }) => {
-      nodeGenerations = new Map();
-      for (const node of layout.nodes) {
-        if (node.indiId) nodeGenerations.set(node.indiId, node.generation);
-        if (node.spouseId) nodeGenerations.set(node.spouseId, node.generation);
-      }
-      updateNotice(
-        layout.problems?.some((problem) => problem.code === 'NODE_LIMIT_REACHED') ?? false,
-      );
-      viewport.setChartSize(layout.size);
-      if (shouldResetPositionOnLayout) {
-        shouldResetPositionOnLayout = false;
-        viewport.fitToViewport({ animate: info.animated });
-      }
-    };
-
     const chartTheme: Partial<FancyTheme> | undefined =
       activeTheme === 'dark' ? { ...DARK_FANCY_THEME, ...DARK_CIRCLE_THEME } : undefined;
 
@@ -237,8 +250,35 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       maxDescendantGenerations: descGens,
       personLabel: ({ personId }) =>
         formatPersonDisplayName(dataStore.getPerson(personId), tr(locale).unknownPerson),
-      ...(interactive ? { onPersonClick } : {}),
-      onLayout: options?.onLayoutOverride ?? onLayout,
+      ...(interactive ? { onPersonClick: handlePersonClick } : {}),
+      onLayout: options?.onLayoutOverride ?? handleLayout,
+    });
+  }
+
+  /** Builds a Topola Botanical Tree `ChartConfig` from active settings, theme, and callbacks. */
+  function buildBotanicalChartConfig(
+    graph: ModelGraph,
+    options?: ChartConfigBuildOptions,
+  ): ChartConfig<BotanicalTheme> {
+    const activeTheme = options?.themeOverride ?? theme;
+    const interactive = options?.interactive ?? true;
+    const descGens = clampDescendantGenerations(settings.descendantGenerations);
+    const schemes = buildSchemes(graph, activeTheme, interactive);
+
+    return createBotanicalConfig({
+      model: graph,
+      unnamedLabel: tr(locale).unknownPerson,
+      schemes,
+      ...(activeTheme === 'dark' ? { theme: DARK_BOTANICAL_THEME } : {}),
+      maxNodes: 20_000,
+      animate: interactive,
+      expanders: false,
+      keyboard: interactive,
+      maxDescendantGenerations: descGens,
+      personLabel: ({ personId }) =>
+        formatPersonDisplayName(dataStore.getPerson(personId), tr(locale).unknownPerson),
+      ...(interactive ? { onPersonClick: handlePersonClick } : {}),
+      onLayout: options?.onLayoutOverride ?? handleLayout,
     });
   }
 
@@ -261,6 +301,7 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
     ) {
       chartInstance?.dispose();
       chartInstance = null;
+      renderedTreeStyle = null;
       nodeGenerations = new Map();
       updateNotice(false);
       viewport.renderEmpty(locale);
@@ -278,15 +319,37 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       baseGeneration,
     };
 
-    if (!chartInstance) {
-      const config = buildChartConfig(graph);
+    const activeTreeStyle = normalizeTreeStyle(settings.treeStyle);
+    const styleChanged = chartInstance !== null && renderedTreeStyle !== activeTreeStyle;
+    if (styleChanged) {
+      chartInstance?.dispose();
+      chartInstance = null;
+      renderedTreeStyle = null;
+    }
+    const animate = styleChanged ? false : options.animate;
+
+    if (activeTreeStyle === 'botanical') {
+      if (!chartInstance) {
+        const config = buildBotanicalChartConfig(graph);
+        chartInstance = createChart({ svg: svgEl, config, scopeId: 'fancy-tree-oaks' });
+        renderedTreeStyle = 'botanical';
+        chartInstance.update(viewState, { animate });
+      } else if (options.rebuildConfig) {
+        const config = buildBotanicalChartConfig(graph);
+        (chartInstance as Chart<BotanicalTheme>).setConfig(config, viewState, { animate });
+      } else {
+        chartInstance.update(viewState, { animate });
+      }
+    } else if (!chartInstance) {
+      const config = buildClassicChartConfig(graph);
       chartInstance = createChart({ svg: svgEl, config, scopeId: 'fancy-tree-oaks' });
-      chartInstance.update(viewState, { animate: options.animate });
+      renderedTreeStyle = 'classic';
+      chartInstance.update(viewState, { animate });
     } else if (options.rebuildConfig) {
-      const config = buildChartConfig(graph);
-      chartInstance.setConfig(config, viewState, { animate: options.animate });
+      const config = buildClassicChartConfig(graph);
+      (chartInstance as Chart<FancyTheme>).setConfig(config, viewState, { animate });
     } else {
-      chartInstance.update(viewState, { animate: options.animate });
+      chartInstance.update(viewState, { animate });
     }
 
     syncToolbar();
@@ -303,7 +366,7 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
     let limited = false;
     const exportSvg = document.createElementNS(SVG_NS, 'svg');
     let exportSize: [number, number] = viewport.getChartSize();
-    const lightConfig = buildChartConfig(graph, {
+    const exportBuildOptions: ChartConfigBuildOptions = {
       themeOverride: 'light',
       interactive: false,
       onLayoutOverride: (layout) => {
@@ -311,12 +374,20 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
         limited =
           layout.problems?.some((problem) => problem.code === 'NODE_LIMIT_REACHED') ?? false;
       },
-    });
-    const exportChartInstance = createChart({
-      svg: exportSvg,
-      config: lightConfig,
-      scopeId: 'fancy-tree-oaks-export',
-    });
+    };
+    const activeTreeStyle = normalizeTreeStyle(settings.treeStyle);
+    const exportChartInstance =
+      activeTreeStyle === 'botanical'
+        ? createChart({
+            svg: exportSvg,
+            config: buildBotanicalChartConfig(graph, exportBuildOptions),
+            scopeId: 'fancy-tree-oaks-export',
+          })
+        : createChart({
+            svg: exportSvg,
+            config: buildClassicChartConfig(graph, exportBuildOptions),
+            scopeId: 'fancy-tree-oaks-export',
+          });
     try {
       const result = exportChartInstance.update(
         { startIndi: renderedRootId, baseGeneration },
@@ -481,6 +552,7 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
       renderController.cancel();
       chartInstance?.dispose();
       chartInstance = null;
+      renderedTreeStyle = null;
       nodeGenerations = new Map();
       renderedRootId = null;
       requestedRootId = null;

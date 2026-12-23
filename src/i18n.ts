@@ -8,6 +8,9 @@ import type { SettingsSchema, SettingsValues } from '@oaksjs/plugin';
 export const I18N = {
   en: {
     sectionTitle: 'Fancy Tree options',
+    treeStyle: 'Tree style',
+    styleClassic: 'Classic',
+    styleBotanical: 'Botanical',
     descendantGens: 'Descendant generations',
     colorScheme: 'Color scheme',
     colorGen: 'By generation',
@@ -31,6 +34,9 @@ export const I18N = {
   },
   pl: {
     sectionTitle: 'Opcje ozdobnego drzewa',
+    treeStyle: 'Styl drzewa',
+    styleClassic: 'Klasyczny',
+    styleBotanical: 'Botaniczny',
     descendantGens: 'Pokolenia potomków',
     colorScheme: 'Kolorystyka',
     colorGen: 'Według pokoleń',
@@ -57,9 +63,16 @@ export const I18N = {
 
 export type Strings = (typeof I18N)[keyof typeof I18N];
 
+export type TreeStyle = 'classic' | 'botanical';
+
 /** Returns localized UI strings for the given BCP-47 locale tag. */
 export function tr(locale: string): Strings {
   return locale.toLowerCase().startsWith('pl') ? I18N.pl : I18N.en;
+}
+
+/** Normalizes `treeStyle` to `'classic'` or `'botanical'` with a fallback of `'classic'`. */
+export function normalizeTreeStyle(value: unknown): TreeStyle {
+  return value === 'botanical' ? 'botanical' : 'classic';
 }
 
 /** Clamps `descendantGenerations` to `[1, 8]` with a fallback of `4`. */
@@ -71,6 +84,7 @@ export function clampDescendantGenerations(value: unknown): number {
 
 /** Default plugin settings matching `buildSettingsSchema`. */
 export const DEFAULT_SETTINGS: SettingsValues = {
+  treeStyle: 'classic',
   descendantGenerations: 4,
   colorScheme: 'generation',
 };
@@ -84,6 +98,16 @@ export function buildSettingsSchema(locale: string): SettingsSchema {
         id: 'fancy',
         title: s.sectionTitle,
         fields: [
+          {
+            key: 'treeStyle',
+            type: 'select',
+            label: s.treeStyle,
+            default: 'classic',
+            options: [
+              { value: 'classic', label: s.styleClassic },
+              { value: 'botanical', label: s.styleBotanical },
+            ],
+          },
           {
             key: 'descendantGenerations',
             type: 'number',

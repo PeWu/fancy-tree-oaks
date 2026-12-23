@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.17] - 2026-12-23
+
+- Add the new Botanical engraved medallion tree from Topola as a selectable Tree style option alongside the Classic style, with full light/dark theme, color scheme, selection, and print/export support.
+
 ## [0.1.16] - 2026-12-23
 
 - Switch the selected person ring to a neutral border with a soft halo using the shared OAKS selection theme tokens.
