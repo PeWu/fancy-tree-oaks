@@ -58,6 +58,16 @@ import { createViewport } from './viewport.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** Returns `true` when `next` differs from `prev` solely in `colorScheme`. */
+function isColorSchemeOnlyChange(prev: SettingsValues, next: SettingsValues): boolean {
+  for (const key of Object.keys(DEFAULT_SETTINGS)) {
+    if (key !== 'colorScheme' && prev[key] !== next[key]) {
+      return false;
+    }
+  }
+  return prev.colorScheme !== next.colorScheme;
+}
+
 /** Creates an isolated set of OAKS v1 plugin lifecycle callbacks for Fancy Tree. */
 export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> {
   const viewport = createViewport();
@@ -520,7 +530,25 @@ export function createFancyTreePluginCallbacks(): OaksPluginCallbacks<'simple'> 
     },
     /** Applies updated chart settings, fetches any newly required generations, and re-renders. */
     async onSettingsChange(nextSettings, ctx) {
-      requestedSettings = mergeSettings(DEFAULT_SETTINGS, nextSettings);
+      const prevSettings = requestedSettings;
+      const merged = mergeSettings(DEFAULT_SETTINGS, nextSettings);
+      requestedSettings = merged;
+      if (isColorSchemeOnlyChange(prevSettings, merged)) {
+        if (loading) return;
+        const graph = dataStore.getGraph();
+        if (
+          !hasLoadError &&
+          chartInstance &&
+          renderedRootId &&
+          requestedRootId === renderedRootId &&
+          dataStore.hasPerson(renderedRootId) &&
+          graph
+        ) {
+          settings = merged;
+          chartInstance.patchConfig({ schemes: buildSchemes(graph) });
+          return;
+        }
+      }
       void loadChart(ctx, requestedRootId, 'settings');
     },
     /** Updates the active locale, pushes a localized settings schema to the shell, and redraws labels. */

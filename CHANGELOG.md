@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.18] - 2026-12-23
+
+- Keep the current zoom level and pan position when switching the color scheme by updating Topola style schemes in place without re-fetching or re-laying out the chart.
+
 ## [0.1.17] - 2026-12-23
 
 - Add the new Botanical engraved medallion tree from Topola as a selectable Tree style option alongside the Classic style, with full light/dark theme, color scheme, selection, and print/export support.

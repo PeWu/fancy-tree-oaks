@@ -550,4 +550,65 @@ describe('Fancy Tree plugin protocol & lifecycle', () => {
       host.close();
     }
   });
+
+  it('patches schemes in place on colorScheme-only changes without resetting zoom or re-fetching', async () => {
+    const host = createMockPluginHost({
+      sourceInfo: { isEager: false },
+      defaultData: SAMPLE_DATA,
+    });
+    const plugin = createPlugin(createFancyTreePluginCallbacks(), { port: host.port });
+    try {
+      await host.waitForBooted();
+      await host.init({ rootPersonId: 'I1', selectedPersonId: 'I2', locale: 'en' });
+      await host.flush();
+
+      const svg = document.getElementById('fancy-tree-chart') as unknown as SVGSVGElement;
+      expect(svg.querySelector('.person-region.gen-0')).not.toBeNull();
+      expect(svg.querySelector('.person-region.oaks-selected')).not.toBeNull();
+
+      const initialTransform = svg.style.transform;
+      const zoomInBtn = document.querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]');
+      expect(zoomInBtn).not.toBeNull();
+      zoomInBtn!.click();
+      const zoomedTransform = svg.style.transform;
+      expect(zoomedTransform).not.toBe(initialTransform);
+
+      const queriesBefore = host.queries.length;
+
+      await host.setSettings({ colorScheme: 'sex' });
+      await host.flush();
+
+      expect(svg.querySelector('.person-region.gen-0')).toBeNull();
+      expect(svg.querySelector('.person-region.female')).not.toBeNull();
+      expect(svg.querySelector('.person-region.male')).not.toBeNull();
+      expect(svg.querySelector('.person-region.oaks-selected')).not.toBeNull();
+      expect(host.queries.length).toBe(queriesBefore);
+      expect(svg.style.transform).toBe(zoomedTransform);
+
+      await host.setSettings({ colorScheme: 'none' });
+      await host.flush();
+
+      expect(svg.querySelector('.person-region.female')).toBeNull();
+      expect(svg.querySelector('.person-region.oaks-selected')).not.toBeNull();
+      expect(host.queries.length).toBe(queriesBefore);
+      expect(svg.style.transform).toBe(zoomedTransform);
+
+      // Verify Botanical style preserves zoom on colorScheme-only changes too
+      await host.setSettings({ treeStyle: 'botanical', colorScheme: 'generation' });
+      await host.flush();
+      zoomInBtn!.click();
+      const botanicalZoomed = svg.style.transform;
+      const botanicalQueriesBefore = host.queries.length;
+
+      await host.setSettings({ treeStyle: 'botanical', colorScheme: 'sex' });
+      await host.flush();
+
+      expect(svg.querySelector('.person-region.female')).not.toBeNull();
+      expect(host.queries.length).toBe(botanicalQueriesBefore);
+      expect(svg.style.transform).toBe(botanicalZoomed);
+    } finally {
+      plugin.destroy();
+      host.close();
+    }
+  });
 });
