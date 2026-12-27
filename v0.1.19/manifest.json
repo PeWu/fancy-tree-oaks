@@ -1,0 +1,256 @@
+{
+  "id": "fancy-tree-oaks",
+  "title": "Fancy Tree",
+  "description": "Decorative botanical-style descendant family tree powered by Topola with smooth navigation and SVG, PNG, PDF, and print exports.",
+  "locales": {
+    "bg": {
+      "title": "Декоративно дърво",
+      "description": "Декоративно родословно дърво на потомците в ботанически стил, задвижвано от Topola, с плавна навигация и експортиране в SVG, PNG, PDF и за печат.",
+      "readme": "Декоративно родословно дърво на потомците в ботанически стил, задвижвано от **Topola**. Създадено за семейни плакати за печат, родови спомени и визуално разказване на семейната история.\n\n### Основни акценти\n\n- **Два декоративни стила:** Превключвайте между илюстрираното дърво **Класически** и гравираното дърво **Ботанически** с медальони, с оцветяване по поколения, по пол или монохромно.\n- **Експорт и печат:** Поддържа **SVG**, **PNG**, **PDF** и директен печат."
+    },
+    "cs": {
+      "title": "Ozdobný strom",
+      "description": "Dekorativní rodokmen potomků v botanickém stylu postavený na Topole s plynulou navigací a exportem do SVG, PNG, PDF a k tisku.",
+      "readme": "Dekorativní rodokmen potomků v botanickém stylu postavený na **Topole**. Navržený pro rodinné plakáty k tisku, rodové památky a vizuální vyprávění příběhu rodiny.\n\n### Hlavní přednosti\n\n- **Dva dekorativní styly:** Přepínejte mezi ilustrovaným stromem **Klasický** a rytým stromem **Botanický** s medailony, s barevným odlišením podle generace, pohlaví nebo monochromaticky.\n- **Export a tisk:** Podporuje **SVG**, **PNG**, **PDF** a přímý tisk."
+    },
+    "de": {
+      "title": "Zierbaum",
+      "description": "Dekorativer Nachkommen-Stammbaum im botanischen Stil auf Basis von Topola mit flüssiger Navigation sowie SVG-, PNG-, PDF- und Druckexport.",
+      "readme": "Dekorativer Nachkommen-Stammbaum im botanischen Stil auf Basis von **Topola**. Entworfen für druckbare Familienposter, Erinnerungsstücke an die Ahnenlinie und visuelles Erzählen der Familiengeschichte.\n\n### Highlights\n\n- **Zwei dekorative Stile:** Wechseln Sie zwischen dem illustrierten Baum **Klassisch** und dem gravierten Medaillonbaum **Botanisch**, mit Farbcodierung je Generation, nach Geschlecht oder monochrom.\n- **Export & Druck:** Unterstützt **SVG**, **PNG**, **PDF** und direkten Druck."
+    },
+    "es": {
+      "title": "Árbol decorativo",
+      "description": "Árbol genealógico decorativo de descendientes de estilo botánico impulsado por Topola, con navegación fluida y exportación a SVG, PNG, PDF e impresión.",
+      "readme": "Árbol genealógico decorativo de descendientes de estilo botánico impulsado por **Topola**. Diseñado para pósteres familiares imprimibles, recuerdos del linaje y narración visual de la historia familiar.\n\n### Aspectos destacados\n\n- **Dos estilos decorativos:** Alterna entre el árbol ilustrado **Clásico** y el árbol **Botánico** grabado con medallones, con colores por generación, por sexo o monocromo.\n- **Exportación e impresión:** Compatible con **SVG**, **PNG**, **PDF** e impresión directa."
+    },
+    "fi": {
+      "title": "Koristeltu sukupuu",
+      "description": "Koristeellinen kasvitieteellisen tyylin jälkeläissukupuu, jonka taustalla on Topola, sulavalla navigoinnilla sekä SVG-, PNG-, PDF- ja tulostusviennillä.",
+      "readme": "Koristeellinen kasvitieteellisen tyylin jälkeläissukupuu, jonka taustalla on **Topola**. Suunniteltu tulostettaviin sukujulisteisiin, suvun muistoesineisiin ja sukuhistorian visuaaliseen kertomiseen.\n\n### Kohokohdat\n\n- **Kaksi koristeellista tyyliä:** Vaihda kuvitetun **Klassinen**-puun ja kaiverretun **Kasvitieteellinen**-medaljonkipuun välillä sukupolven, sukupuolen tai yksivärisen värityksen kanssa.\n- **Vienti ja tulostus:** Tukee muotoja **SVG**, **PNG**, **PDF** sekä suoraa tulostusta."
+    },
+    "fr": {
+      "title": "Arbre ornemental",
+      "description": "Arbre généalogique décoratif de descendants de style botanique propulsé par Topola, avec navigation fluide et export en SVG, PNG, PDF et impression.",
+      "readme": "Arbre généalogique décoratif de descendants de style botanique propulsé par **Topola**. Conçu pour les affiches familiales imprimables, les souvenirs de lignée et le récit visuel de l’histoire familiale.\n\n### Points forts\n\n- **Deux styles décoratifs :** Passez de l’arbre illustré **Classique** à l’arbre **Botanique** gravé à médaillons, avec coloration par génération, par sexe ou monochrome.\n- **Export et impression :** Prend en charge **SVG**, **PNG**, **PDF** ainsi que l’impression directe."
+    },
+    "hu": {
+      "title": "Díszes családfa",
+      "description": "Dekoratív, botanikai stílusú leszármazotti családfa a Topola alapjain, gördülékeny navigációval, valamint SVG, PNG, PDF és nyomtatási exporttal.",
+      "readme": "Dekoratív, botanikai stílusú leszármazotti családfa a **Topola** alapjain. Nyomtatható családi poszterekhez, családtörténeti emlékekhez és vizuális történetmeséléshez készült.\n\n### Főbb jellemzők\n\n- **Két dekoratív stílus:** Váltson az illusztrált **Klasszikus** fa és a vésett medalionos **Botanikai** fa között, generáció szerinti, nem szerinti vagy monokróm színezéssel.\n- **Exportálás és nyomtatás:** Támogatja az **SVG**, **PNG**, **PDF** formátumokat és a közvetlen nyomtatást."
+    },
+    "it": {
+      "title": "Albero ornamentale",
+      "description": "Albero genealogico decorativo dei discendenti in stile botanico basato su Topola, con navigazione fluida ed esportazione in SVG, PNG, PDF e stampa.",
+      "readme": "Albero genealogico decorativo dei discendenti in stile botanico basato su **Topola**. Pensato per poster familiari stampabili, ricordi di famiglia e racconto visivo della propria discendenza.\n\n### Punti di forza\n\n- **Due stili decorativi:** Passa dall’albero illustrato **Classico** all’albero **Botanico** inciso con medaglioni, con colori per generazione, per sesso o monocromatico.\n- **Esportazione e stampa:** Supporta **SVG**, **PNG**, **PDF** e la stampa diretta."
+    },
+    "nl": {
+      "title": "Sierboom",
+      "description": "Decoratieve stamboom van nakomelingen in botanische stijl, aangedreven door Topola, met soepele navigatie en export naar SVG, PNG, PDF en afdruk.",
+      "readme": "Decoratieve stamboom van nakomelingen in botanische stijl, aangedreven door **Topola**. Ontworpen voor afdrukbare familieposters, aandenkens en het visueel vertellen van de familiegeschiedenis.\n\n### Hoogtepunten\n\n- **Twee decoratieve stijlen:** Wissel tussen de geïllustreerde **Klassiek**-boom en de gegraveerde **Botanisch**-medaillonboom, met kleurcodering op generatie, op geslacht of monochroom.\n- **Exporteren en afdrukken:** Ondersteunt **SVG**, **PNG**, **PDF** en direct afdrukken."
+    },
+    "pl": {
+      "title": "Ozdobne drzewo",
+      "description": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na Topoli z płynną nawigacją, eksportem do SVG, PNG i PDF oraz obsługą drukowania.",
+      "readme": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na **Topoli**. Zaprojektowane z myślą o plakatach rodzinnych do druku, pamiątkach rodowych i wizualnym opowiadaniu historii rodziny.\n\n### Najważniejsze funkcje\n\n- **Dwa style dekoracyjne:** Przełączaj między **Klasycznym** ilustrowanym drzewem a grawerowanym drzewem **Botanicznym** z medalionami i kolorystyką według pokoleń, płci lub monochromatyczną.\n- **Eksport i druk:** Obsługa formatów **SVG**, **PNG**, **PDF** oraz bezpośredniego drukowania."
+    },
+    "pt": {
+      "title": "Árvore decorativa",
+      "description": "Árvore genealógica decorativa de descendentes em estilo botânico impulsionada pelo Topola, com navegação fluida e exportação para SVG, PNG, PDF e impressão.",
+      "readme": "Árvore genealógica decorativa de descendentes em estilo botânico impulsionada pelo **Topola**. Criada para pôsteres familiares imprimíveis, lembranças da linhagem e narrativa visual da história da família.\n\n### Destaques\n\n- **Dois estilos decorativos:** Alterne entre a árvore ilustrada **Clássico** e a árvore **Botânico** gravada com medalhões, com cores por geração, por sexo ou monocromático.\n- **Exportação e impressão:** Suporta **SVG**, **PNG**, **PDF** e impressão direta."
+    },
+    "ru": {
+      "title": "Декоративное дерево",
+      "description": "Декоративное генеалогическое дерево потомков в ботаническом стиле на базе Topola с плавной навигацией и экспортом в SVG, PNG, PDF и для печати.",
+      "readme": "Декоративное генеалогическое дерево потомков в ботаническом стиле на базе **Topola**. Создано для семейных постеров для печати, памятных родословных и наглядного рассказа об истории семьи.\n\n### Основные возможности\n\n- **Два декоративных стиля:** Переключайтесь между иллюстрированным деревом **Классический** и гравированным деревом **Ботанический** с медальонами, с раскраской по поколениям, по полу или в монохромном режиме.\n- **Экспорт и печать:** Поддерживает **SVG**, **PNG**, **PDF** и прямую печать."
+    },
+    "sv": {
+      "title": "Prydnadsträd",
+      "description": "Dekorativt ättlingasläktträd i botanisk stil drivet av Topola med följsam navigering samt export till SVG, PNG, PDF och utskrift.",
+      "readme": "Dekorativt ättlingasläktträd i botanisk stil drivet av **Topola**. Utformat för utskriftsbara familjeposters, släktminnen och visuellt berättande om familjehistorien.\n\n### Höjdpunkter\n\n- **Två dekorativa stilar:** Växla mellan det illustrerade trädet **Klassisk** och det graverade medaljongträdet **Botanisk**, med färgkodning per generation, efter kön eller monokromt.\n- **Export och utskrift:** Stöder **SVG**, **PNG**, **PDF** och direktutskrift."
+    },
+    "uk": {
+      "title": "Декоративне дерево",
+      "description": "Декоративне родинне дерево нащадків у ботанічному стилі на основі Topola з плавною навігацією та експортом у SVG, PNG, PDF і для друку.",
+      "readme": "Декоративне родинне дерево нащадків у ботанічному стилі на основі **Topola**. Створено для сімейних постерів для друку, пам’ятних родоводів і візуальної розповіді про історію родини.\n\n### Основні можливості\n\n- **Два декоративні стилі:** Перемикайтеся між ілюстрованим деревом **Класичний** і гравійованим деревом **Ботанічний** з медальйонами, із забарвленням за поколінням, за статтю або в монохромному режимі.\n- **Експорт і друк:** Підтримує **SVG**, **PNG**, **PDF** та прямий друк."
+    }
+  },
+  "author": "Przemek Wiech",
+  "homepageUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "protocolVersion": "1",
+  "networkAccess": [],
+  "supportedFormats": [
+    "simple"
+  ],
+  "capabilities": {
+    "queries": [
+      "getDescendants",
+      "getAll"
+    ],
+    "requiresCompleteDataset": false
+  },
+  "version": "0.1.19",
+  "license": "Apache-2.0",
+  "repositoryUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "readme": "Decorative botanical-style descendant family tree powered by **Topola**. Designed for printable family posters, lineage keepsakes, and visual storytelling.\n\n### Highlights\n\n- **Two decorative styles:** Switch between the **Classic** illustrated tree and the engraved **Botanical** medallion tree, with color coding by generation, sex, or monochrome.\n- **Export & print:** Supports **SVG**, **PNG**, **PDF**, and direct printing.",
+  "changelog": [
+    {
+      "version": "0.1.19",
+      "date": "2026-12-27",
+      "changes": [
+        "Add translations for 13 additional languages (Bulgarian, Czech, German, Spanish, Finnish, French, Hungarian, Italian, Dutch, Portuguese, Russian, Swedish, and Ukrainian), bringing total support to 15 locales across the interface, settings, exports, and plugin descriptions.",
+        "Improve locale matching by extracting the primary language subtag with English fallback, and tighten plugin description wording."
+      ]
+    },
+    {
+      "version": "0.1.18",
+      "date": "2026-12-23",
+      "changes": [
+        "Keep the current zoom level and pan position when switching the color scheme by updating Topola style schemes in place without re-fetching or re-laying out the chart."
+      ]
+    },
+    {
+      "version": "0.1.17",
+      "date": "2026-12-23",
+      "changes": [
+        "Add the new Botanical engraved medallion tree from Topola as a selectable Tree style option alongside the Classic style, with full light/dark theme, color scheme, selection, and print/export support."
+      ]
+    },
+    {
+      "version": "0.1.16",
+      "date": "2026-12-23",
+      "changes": [
+        "Switch the selected person ring to a neutral border with a soft halo using the shared OAKS selection theme tokens.",
+        "Remove the default browser focus border on mouse clicks while keeping keyboard focus outlines visible.",
+        "Upgrade to topola 4.4.0 and @oaksjs/plugin 0.1.10."
+      ]
+    },
+    {
+      "version": "0.1.15",
+      "date": "2026-12-22",
+      "changes": [
+        "Upgrade to topola 4.3.1, @oaksjs/plugin 0.1.9, and @oaksjs/devtools 0.3.4.",
+        "Retry requested root after failed lookup, decouple init readiness from data fetches, track source truncation independently, clear lazy charts on null root, surface layout-limit warnings, and standardize Space/Enter keys."
+      ]
+    },
+    {
+      "version": "0.1.14",
+      "date": "2026-12-21",
+      "changes": [
+        "Upgrade to `@oaksjs/plugin` 0.1.8 to restore node click and double-click interactions in real browsers"
+      ]
+    },
+    {
+      "version": "0.1.13",
+      "date": "2026-12-21",
+      "changes": [
+        "Add nocturnal dark-mode styling for sky, grass, foliage, branches, and person circles while keeping SVG, PNG, PDF, and print exports crisp on light paper",
+        "Fix couple-circle selection ring styling, eliminate duplicate re-layouts on selection clicks, and allow smooth pan-dragging starting directly on person circles",
+        "Re-enable auto-refit after double-click re-rooting, recenter when activating the current root person, cap rendered nodes at 20,000, and show localized selection pills for off-graph people"
+      ]
+    },
+    {
+      "version": "0.1.12",
+      "date": "2026-12-20",
+      "changes": [
+        "Upgrade to `topola@^4.2.0`, `@oaksjs/plugin@^0.1.6`, and `@oaksjs/devtools@^0.3.2`, using `patchConfig({ schemes })` for zero-relayout selection highlights, `personLabel` for full-name SVG accessibility, and `autoMountPlugin`",
+        "Recover from non-cancelled query errors with a localized in-pane notice or empty state while preserving the last valid chart, and separate `renderedRootId` from `pendingRootId` to prevent root desync on failed/cancelled lazy fetches",
+        "Avoid `getAll()` on lazy sources when `rootPersonId` is null, replace `JSON.stringify` diffing with structural field comparison, validate export scale and canvas context, clamp `descendantGenerations` to `[1, 8]`, and keep `baseGeneration` consistent across re-root paths"
+      ]
+    },
+    {
+      "version": "0.1.11",
+      "date": "2026-12-20",
+      "changes": [
+        "Adopt `@oaksjs/plugin@^0.1.5` (`createSvgViewport`, `inlineSvgBlobImages`, `mergeSettings`) for CSP-safe exports, `role=\"region\"` accessibility, focus-visible outlines, `pointercancel`, and clean `#app` teardown",
+        "Forward export options (`options?.scale ?? 2`), align small-chart export base dimensions, validate unsupported export formats, and fix blank circles for surname-only individuals",
+        "Add O(1) person lookup and `rebuildGraph(locale)` in `data.ts`, add Polish `PLUGIN_README.pl.md`, and add Vitest protocol lifecycle tests using `@oaksjs/devtools/test-harness`"
+      ]
+    },
+    {
+      "version": "0.1.10",
+      "date": "2026-12-20",
+      "changes": [
+        "Fix selection highlight on single-person and couple circle nodes and enable Topola keyboard navigation",
+        "Adopt `@oaksjs/plugin@^0.1.4` theme, chrome, and `createRenderController()` helpers with full `onDestroy()` chart disposal",
+        "Fix >4096px PNG/PDF export aspect ratio, add `N.N.` fallback, remove unused portrait fetcher, and add Vitest test suite"
+      ]
+    },
+    {
+      "version": "0.1.9",
+      "date": "2026-12-20",
+      "changes": [
+        "Require double-click (or Enter / bottom-left pill) to re-root so single clicks always select only"
+      ]
+    },
+    {
+      "version": "0.1.8",
+      "date": "2026-12-19",
+      "changes": [
+        "Support light and dark themes via `onThemeChange` and `--oaks-*` CSS tokens.",
+        "Highlight the selected person card on `onSelectedPersonChange` and add a bottom-left selection & re-root pill.",
+        "Standardize the bottom-right zoom/fit toolbar, viewport-centered button zoom, ResizeObserver auto-fit, and centered empty state."
+      ]
+    },
+    {
+      "version": "0.1.7",
+      "date": "2026-12-17",
+      "changes": [
+        "Polish English and Polish UI copy, docs, and manifest"
+      ]
+    },
+    {
+      "version": "0.1.6",
+      "date": "2026-12-16",
+      "changes": [
+        "Update Polish re-root button label to \"Pokaż drzewo dla tej osoby\""
+      ]
+    },
+    {
+      "version": "0.1.5",
+      "date": "2026-12-16",
+      "changes": [
+        "Add Polish title and description to the plugin manifest"
+      ]
+    },
+    {
+      "version": "0.1.4",
+      "date": "2026-12-14",
+      "changes": [
+        "Update PDF export library (jsPDF) to 4.2.0"
+      ]
+    },
+    {
+      "version": "0.1.3",
+      "date": "2026-12-14",
+      "changes": [
+        "Remove the redundant remote-source partial-dataset notice banner (generations are already controlled explicitly)"
+      ]
+    },
+    {
+      "version": "0.1.2",
+      "date": "2026-12-13",
+      "changes": [
+        "Fit the entire tree to the viewport on initial display (zooming in or out so the full chart fits the screen)"
+      ]
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-12-13",
+      "changes": [
+        "Load portrait thumbnails asynchronously in the background after initial chart render so switching visualizations is not blocked on portrait fetches"
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-10",
+      "changes": [
+        "Initial standalone OAKS v1 release powered by Topola 4.0",
+        "Organic branching descendant layout with color-by-generation, color-by-sex, and monochrome schemes",
+        "Includes visible-neighborhood portrait loading, EN/PL localization, and SVG/PNG/PDF/print exports"
+      ]
+    }
+  ],
+  "releaseDate": "2026-12-27",
+  "bundleUrl": "https://pewu.github.io/fancy-tree-oaks/v0.1.19/plugin.js",
+  "sha256": "dd126e5c335c6b71ed7a5feedfa260d3e13377e65349084ec2914dadc3f7911c"
+}
