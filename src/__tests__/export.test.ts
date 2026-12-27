@@ -178,10 +178,18 @@ describe('exportChart', () => {
     vi.unstubAllGlobals();
   });
 
-  it('handles case-insensitive Polish locale in print-html lang attribute', async () => {
+  it('handles case-insensitive and regional locales in print-html lang attribute', async () => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const plRes = await exportChart('print-html', svg, [400, 300], 'PL-PL');
     expect(plRes.data).toContain('<html lang="pl">');
     expect(plRes.data).toContain('<title>Ozdobne drzewo</title>');
+
+    const deRes = await exportChart('print-html', svg, [400, 300], 'de_DE.UTF-8');
+    expect(deRes.data).toContain('<html lang="de">');
+    expect(deRes.data).toContain('<title>Zierbaum</title>');
+
+    const fallbackRes = await exportChart('print-html', svg, [400, 300], 'ja-JP');
+    expect(fallbackRes.data).toContain('<html lang="en">');
+    expect(fallbackRes.data).toContain('<title>Fancy Tree</title>');
   });
 });

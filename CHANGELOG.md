@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.19] - 2026-12-27
+
+- Add translations for 13 additional languages (Bulgarian, Czech, German, Spanish, Finnish, French, Hungarian, Italian, Dutch, Portuguese, Russian, Swedish, and Ukrainian), bringing total support to 15 locales across the interface, settings, exports, and plugin descriptions.
+- Improve locale matching by extracting the primary language subtag with English fallback, and tighten plugin description wording.
+
 ## [0.1.18] - 2026-12-23
 
 - Keep the current zoom level and pan position when switching the color scheme by updating Topola style schemes in place without re-fetching or re-laying out the chart.

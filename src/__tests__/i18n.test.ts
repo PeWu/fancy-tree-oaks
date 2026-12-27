@@ -6,24 +6,92 @@ import {
   DEFAULT_SETTINGS,
   I18N,
   normalizeTreeStyle,
+  resolveLocale,
+  SUPPORTED_LOCALES,
   tr,
 } from '../i18n.js';
 
+const PLACEHOLDER_RE = /\{\{?[^}]+\}?\}/g;
+const EXPECTED_LOCALES = [
+  'bg',
+  'cs',
+  'de',
+  'en',
+  'es',
+  'fi',
+  'fr',
+  'hu',
+  'it',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'sv',
+  'uk',
+] as const;
+
 describe('i18n and manifest parity', () => {
-  it('matches English and Polish titles in manifest.json', () => {
-    expect(I18N.en.chartAriaLabel).toBe(manifest.title);
-    expect(I18N.en.printTitle).toBe(manifest.title);
-    expect(I18N.pl.chartAriaLabel).toBe(manifest.locales.pl.title);
-    expect(I18N.pl.printTitle).toBe(manifest.locales.pl.title);
+  it('supports all 15 expected locales', () => {
+    expect([...SUPPORTED_LOCALES].sort()).toEqual([...EXPECTED_LOCALES]);
+    expect(Object.keys(I18N).sort()).toEqual([...EXPECTED_LOCALES]);
   });
 
-  it('selects Polish case-insensitively for pl* locales and falls back to English otherwise', () => {
-    expect(tr('pl')).toBe(I18N.pl);
-    expect(tr('pl-PL')).toBe(I18N.pl);
-    expect(tr('PL-pl')).toBe(I18N.pl);
-    expect(tr('Pl')).toBe(I18N.pl);
-    expect(tr('en')).toBe(I18N.en);
-    expect(tr('de-DE')).toBe(I18N.en);
+  it('has exact key parity, non-empty strings, and matching placeholders with en', () => {
+    const enKeys = Object.keys(I18N.en).sort();
+    for (const locale of SUPPORTED_LOCALES) {
+      const strings = I18N[locale];
+      expect(Object.keys(strings).sort()).toEqual(enKeys);
+      for (const key of enKeys as Array<keyof typeof I18N.en>) {
+        expect(strings[key].trim().length, `${locale}.${key} should be non-empty`).toBeGreaterThan(
+          0,
+        );
+        const enPlaceholders = I18N.en[key].match(PLACEHOLDER_RE)?.sort() ?? [];
+        const localePlaceholders = strings[key].match(PLACEHOLDER_RE)?.sort() ?? [];
+        expect(localePlaceholders, `${locale}.${key} placeholders`).toEqual(enPlaceholders);
+      }
+    }
+  });
+
+  it('matches titles and field limits in manifest.json for every locale', () => {
+    expect(I18N.en.chartAriaLabel).toBe(manifest.title);
+    expect(I18N.en.printTitle).toBe(manifest.title);
+    expect(manifest.title.length).toBeLessThanOrEqual(120);
+    expect(manifest.description.length).toBeLessThanOrEqual(500);
+
+    const locales = manifest.locales as Record<string, { title: string; description: string }>;
+    for (const locale of SUPPORTED_LOCALES) {
+      if (locale === 'en') continue;
+      const entry = locales[locale];
+      expect(entry, `manifest.locales.${locale} missing`).toBeDefined();
+      expect(entry.title.length).toBeGreaterThan(0);
+      expect(entry.title.length).toBeLessThanOrEqual(120);
+      expect(entry.description.length).toBeGreaterThan(0);
+      expect(entry.description.length).toBeLessThanOrEqual(500);
+      expect('readme' in entry).toBe(false);
+      expect(I18N[locale].chartAriaLabel).toBe(entry.title);
+      expect(I18N[locale].printTitle).toBe(entry.title);
+    }
+  });
+
+  it('resolves all 15 locales cleanly by primary subtag and falls back to English otherwise', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(resolveLocale(locale)).toBe(locale);
+      expect(resolveLocale(locale.toUpperCase())).toBe(locale);
+      expect(resolveLocale(` ${locale}-XX `)).toBe(locale);
+      expect(resolveLocale(`${locale}_XX.UTF-8`)).toBe(locale);
+      expect(resolveLocale(`${locale}@variant`)).toBe(locale);
+      expect(tr(locale)).toBe(I18N[locale]);
+      expect(tr(`${locale.toUpperCase()}-region`)).toBe(I18N[locale]);
+    }
+
+    expect(resolveLocale(undefined)).toBe('en');
+    expect(resolveLocale('')).toBe('en');
+    expect(resolveLocale('   ')).toBe('en');
+    expect(resolveLocale('ja-JP')).toBe('en');
+    expect(resolveLocale('zh_CN')).toBe('en');
+    expect(resolveLocale('toString')).toBe('en');
+    expect(resolveLocale('constructor')).toBe('en');
+    expect(tr('ja-JP')).toBe(I18N.en);
   });
 
   it('clamps descendantGenerations to [1, 8] with fallback 4', () => {
@@ -39,8 +107,9 @@ describe('i18n and manifest parity', () => {
   });
 
   it('provides N.N. fallback label for unnamed people in all locales', () => {
-    expect(I18N.en.unknownPerson).toBe('N.N.');
-    expect(I18N.pl.unknownPerson).toBe('N.N.');
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(I18N[locale].unknownPerson).toBe('N.N.');
+    }
   });
 
   it('normalizes treeStyle to classic or botanical with fallback classic', () => {
