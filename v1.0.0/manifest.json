@@ -1,0 +1,107 @@
+{
+  "id": "fancy-tree-oaks",
+  "title": "Fancy Tree",
+  "description": "Decorative botanical-style descendant family tree powered by Topola with smooth navigation and SVG, PNG, PDF, and print exports.",
+  "locales": {
+    "bg": {
+      "title": "Декоративно дърво",
+      "description": "Декоративно родословно дърво на потомците в ботанически стил, задвижвано от Topola, с плавна навигация и експортиране в SVG, PNG, PDF и за печат.",
+      "readme": "Декоративно родословно дърво на потомците в ботанически стил, задвижвано от **Topola**. Създадено за семейни плакати за печат, родови спомени и визуално разказване на семейната история.\n\n### Основни акценти\n\n- **Два декоративни стила:** Превключвайте между илюстрираното дърво **Класически** и гравираното дърво **Ботанически** с медальони, с оцветяване по поколения, по пол или монохромно.\n- **Експорт и печат:** Поддържа **SVG**, **PNG**, **PDF** и директен печат."
+    },
+    "cs": {
+      "title": "Ozdobný strom",
+      "description": "Dekorativní rodokmen potomků v botanickém stylu postavený na Topole s plynulou navigací a exportem do SVG, PNG, PDF a k tisku.",
+      "readme": "Dekorativní rodokmen potomků v botanickém stylu postavený na **Topole**. Navržený pro rodinné plakáty k tisku, rodové památky a vizuální vyprávění příběhu rodiny.\n\n### Hlavní přednosti\n\n- **Dva dekorativní styly:** Přepínejte mezi ilustrovaným stromem **Klasický** a rytým stromem **Botanický** s medailony, s barevným odlišením podle generace, pohlaví nebo monochromaticky.\n- **Export a tisk:** Podporuje **SVG**, **PNG**, **PDF** a přímý tisk."
+    },
+    "de": {
+      "title": "Zierbaum",
+      "description": "Dekorativer Nachkommen-Stammbaum im botanischen Stil auf Basis von Topola mit flüssiger Navigation sowie SVG-, PNG-, PDF- und Druckexport.",
+      "readme": "Dekorativer Nachkommen-Stammbaum im botanischen Stil auf Basis von **Topola**. Entworfen für druckbare Familienposter, Erinnerungsstücke an die Ahnenlinie und visuelles Erzählen der Familiengeschichte.\n\n### Highlights\n\n- **Zwei dekorative Stile:** Wechseln Sie zwischen dem illustrierten Baum **Klassisch** und dem gravierten Medaillonbaum **Botanisch**, mit Farbcodierung je Generation, nach Geschlecht oder monochrom.\n- **Export & Druck:** Unterstützt **SVG**, **PNG**, **PDF** und direkten Druck."
+    },
+    "es": {
+      "title": "Árbol decorativo",
+      "description": "Árbol genealógico decorativo de descendientes de estilo botánico impulsado por Topola, con navegación fluida y exportación a SVG, PNG, PDF e impresión.",
+      "readme": "Árbol genealógico decorativo de descendientes de estilo botánico impulsado por **Topola**. Diseñado para pósteres familiares imprimibles, recuerdos del linaje y narración visual de la historia familiar.\n\n### Aspectos destacados\n\n- **Dos estilos decorativos:** Alterna entre el árbol ilustrado **Clásico** y el árbol **Botánico** grabado con medallones, con colores por generación, por sexo o monocromo.\n- **Exportación e impresión:** Compatible con **SVG**, **PNG**, **PDF** e impresión directa."
+    },
+    "fi": {
+      "title": "Koristeltu sukupuu",
+      "description": "Koristeellinen kasvitieteellisen tyylin jälkeläissukupuu, jonka taustalla on Topola, sulavalla navigoinnilla sekä SVG-, PNG-, PDF- ja tulostusviennillä.",
+      "readme": "Koristeellinen kasvitieteellisen tyylin jälkeläissukupuu, jonka taustalla on **Topola**. Suunniteltu tulostettaviin sukujulisteisiin, suvun muistoesineisiin ja sukuhistorian visuaaliseen kertomiseen.\n\n### Kohokohdat\n\n- **Kaksi koristeellista tyyliä:** Vaihda kuvitetun **Klassinen**-puun ja kaiverretun **Kasvitieteellinen**-medaljonkipuun välillä sukupolven, sukupuolen tai yksivärisen värityksen kanssa.\n- **Vienti ja tulostus:** Tukee muotoja **SVG**, **PNG**, **PDF** sekä suoraa tulostusta."
+    },
+    "fr": {
+      "title": "Arbre ornemental",
+      "description": "Arbre généalogique décoratif de descendants de style botanique propulsé par Topola, avec navigation fluide et export en SVG, PNG, PDF et impression.",
+      "readme": "Arbre généalogique décoratif de descendants de style botanique propulsé par **Topola**. Conçu pour les affiches familiales imprimables, les souvenirs de lignée et le récit visuel de l’histoire familiale.\n\n### Points forts\n\n- **Deux styles décoratifs :** Passez de l’arbre illustré **Classique** à l’arbre **Botanique** gravé à médaillons, avec coloration par génération, par sexe ou monochrome.\n- **Export et impression :** Prend en charge **SVG**, **PNG**, **PDF** ainsi que l’impression directe."
+    },
+    "hu": {
+      "title": "Díszes családfa",
+      "description": "Dekoratív, botanikai stílusú leszármazotti családfa a Topola alapjain, gördülékeny navigációval, valamint SVG, PNG, PDF és nyomtatási exporttal.",
+      "readme": "Dekoratív, botanikai stílusú leszármazotti családfa a **Topola** alapjain. Nyomtatható családi poszterekhez, családtörténeti emlékekhez és vizuális történetmeséléshez készült.\n\n### Főbb jellemzők\n\n- **Két dekoratív stílus:** Váltson az illusztrált **Klasszikus** fa és a vésett medalionos **Botanikai** fa között, generáció szerinti, nem szerinti vagy monokróm színezéssel.\n- **Exportálás és nyomtatás:** Támogatja az **SVG**, **PNG**, **PDF** formátumokat és a közvetlen nyomtatást."
+    },
+    "it": {
+      "title": "Albero ornamentale",
+      "description": "Albero genealogico decorativo dei discendenti in stile botanico basato su Topola, con navigazione fluida ed esportazione in SVG, PNG, PDF e stampa.",
+      "readme": "Albero genealogico decorativo dei discendenti in stile botanico basato su **Topola**. Pensato per poster familiari stampabili, ricordi di famiglia e racconto visivo della propria discendenza.\n\n### Punti di forza\n\n- **Due stili decorativi:** Passa dall’albero illustrato **Classico** all’albero **Botanico** inciso con medaglioni, con colori per generazione, per sesso o monocromatico.\n- **Esportazione e stampa:** Supporta **SVG**, **PNG**, **PDF** e la stampa diretta."
+    },
+    "nl": {
+      "title": "Sierboom",
+      "description": "Decoratieve stamboom van nakomelingen in botanische stijl, aangedreven door Topola, met soepele navigatie en export naar SVG, PNG, PDF en afdruk.",
+      "readme": "Decoratieve stamboom van nakomelingen in botanische stijl, aangedreven door **Topola**. Ontworpen voor afdrukbare familieposters, aandenkens en het visueel vertellen van de familiegeschiedenis.\n\n### Hoogtepunten\n\n- **Twee decoratieve stijlen:** Wissel tussen de geïllustreerde **Klassiek**-boom en de gegraveerde **Botanisch**-medaillonboom, met kleurcodering op generatie, op geslacht of monochroom.\n- **Exporteren en afdrukken:** Ondersteunt **SVG**, **PNG**, **PDF** en direct afdrukken."
+    },
+    "pl": {
+      "title": "Ozdobne drzewo",
+      "description": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na Topoli z płynną nawigacją, eksportem do SVG, PNG i PDF oraz obsługą drukowania.",
+      "readme": "Dekoracyjne drzewo potomków w stylu botanicznym oparte na **Topoli**. Zaprojektowane z myślą o plakatach rodzinnych do druku, pamiątkach rodowych i wizualnym opowiadaniu historii rodziny.\n\n### Najważniejsze funkcje\n\n- **Dwa style dekoracyjne:** Przełączaj między **Klasycznym** ilustrowanym drzewem a grawerowanym drzewem **Botanicznym** z medalionami i kolorystyką według pokoleń, płci lub monochromatyczną.\n- **Eksport i druk:** Obsługa formatów **SVG**, **PNG**, **PDF** oraz bezpośredniego drukowania."
+    },
+    "pt": {
+      "title": "Árvore decorativa",
+      "description": "Árvore genealógica decorativa de descendentes em estilo botânico impulsionada pelo Topola, com navegação fluida e exportação para SVG, PNG, PDF e impressão.",
+      "readme": "Árvore genealógica decorativa de descendentes em estilo botânico impulsionada pelo **Topola**. Criada para pôsteres familiares imprimíveis, lembranças da linhagem e narrativa visual da história da família.\n\n### Destaques\n\n- **Dois estilos decorativos:** Alterne entre a árvore ilustrada **Clássico** e a árvore **Botânico** gravada com medalhões, com cores por geração, por sexo ou monocromático.\n- **Exportação e impressão:** Suporta **SVG**, **PNG**, **PDF** e impressão direta."
+    },
+    "ru": {
+      "title": "Декоративное дерево",
+      "description": "Декоративное генеалогическое дерево потомков в ботаническом стиле на базе Topola с плавной навигацией и экспортом в SVG, PNG, PDF и для печати.",
+      "readme": "Декоративное генеалогическое дерево потомков в ботаническом стиле на базе **Topola**. Создано для семейных постеров для печати, памятных родословных и наглядного рассказа об истории семьи.\n\n### Основные возможности\n\n- **Два декоративных стиля:** Переключайтесь между иллюстрированным деревом **Классический** и гравированным деревом **Ботанический** с медальонами, с раскраской по поколениям, по полу или в монохромном режиме.\n- **Экспорт и печать:** Поддерживает **SVG**, **PNG**, **PDF** и прямую печать."
+    },
+    "sv": {
+      "title": "Prydnadsträd",
+      "description": "Dekorativt ättlingasläktträd i botanisk stil drivet av Topola med följsam navigering samt export till SVG, PNG, PDF och utskrift.",
+      "readme": "Dekorativt ättlingasläktträd i botanisk stil drivet av **Topola**. Utformat för utskriftsbara familjeposters, släktminnen och visuellt berättande om familjehistorien.\n\n### Höjdpunkter\n\n- **Två dekorativa stilar:** Växla mellan det illustrerade trädet **Klassisk** och det graverade medaljongträdet **Botanisk**, med färgkodning per generation, efter kön eller monokromt.\n- **Export och utskrift:** Stöder **SVG**, **PNG**, **PDF** och direktutskrift."
+    },
+    "uk": {
+      "title": "Декоративне дерево",
+      "description": "Декоративне родинне дерево нащадків у ботанічному стилі на основі Topola з плавною навігацією та експортом у SVG, PNG, PDF і для друку.",
+      "readme": "Декоративне родинне дерево нащадків у ботанічному стилі на основі **Topola**. Створено для сімейних постерів для друку, пам’ятних родоводів і візуальної розповіді про історію родини.\n\n### Основні можливості\n\n- **Два декоративні стилі:** Перемикайтеся між ілюстрованим деревом **Класичний** і гравійованим деревом **Ботанічний** з медальйонами, із забарвленням за поколінням, за статтю або в монохромному режимі.\n- **Експорт і друк:** Підтримує **SVG**, **PNG**, **PDF** та прямий друк."
+    }
+  },
+  "author": "Przemek Wiech",
+  "homepageUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "protocolVersion": "1",
+  "networkAccess": [],
+  "supportedFormats": [
+    "simple"
+  ],
+  "capabilities": {
+    "queries": [
+      "getDescendants",
+      "getAll"
+    ],
+    "requiresCompleteDataset": false
+  },
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "repositoryUrl": "https://github.com/PeWu/fancy-tree-oaks",
+  "readme": "Decorative botanical-style descendant family tree powered by **Topola**. Designed for printable family posters, lineage keepsakes, and visual storytelling.\n\n### Highlights\n\n- **Two decorative styles:** Switch between the **Classic** illustrated tree and the engraved **Botanical** medallion tree, with color coding by generation, sex, or monochrome.\n- **Export & print:** Supports **SVG**, **PNG**, **PDF**, and direct printing.",
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-27",
+      "changes": [
+        "Initial stable 1.0.0 release targeting `@oaksjs/plugin` 1.0.0 (pre-1.0.0 history is preserved in git)."
+      ]
+    }
+  ],
+  "releaseDate": "2026-12-27",
+  "bundleUrl": "https://pewu.github.io/fancy-tree-oaks/v1.0.0/plugin.js",
+  "sha256": "ed50a4cb8da0a38228fd833a73b8c7c096370a710b38a362b39408319760c721"
+}
